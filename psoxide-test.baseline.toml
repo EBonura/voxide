@@ -1,29 +1,29 @@
 # Written by `psoxide-test bless`; edit only by blessing again (decision 4: a bar changes by editing
 # psoxide-test.toml with a reason, never by hand-editing these numbers).
 schema = 1
-blessed_commit = "6a8ed7a372dbf31e2b0e894ddc3d01117a08c436"
-sdk_pin = "80d432926e69dc0bc6ac328c3c9b143a8d875754"
+blessed_commit = "e90c6765a666cd2d0abd7809c4df1657603e6a2a"
+sdk_pin = "270dabca7b91ca123a6f435ab8754e56ab3f4af2"
 
 [size.ship]
-text = 694704
-data = 94488
+text = 695248
+data = 94520
 bss = 1140032
-free = 61176
+free = 60600
 
 [speed.train]
 offsets = [-48, -36, -24, -12, 0, 12, 24, 36]
-flips = [947, 948, 947, 948, 948, 948, 948, 948]
-work_per_frame = [876039, 876320, 877245, 876900, 875719, 875014, 874412, 873909]
-frame_work_p99 = [1121260, 1121260, 1121260, 1121260, 1121260, 1121260, 1121260, 1121260]
-vblanks = ["1:381,2:565", "1:380,2:567", "1:379,2:567", "1:380,2:567", "1:382,2:565", "1:382,2:565", "1:384,2:563", "1:384,2:563"]
+flips = [948, 948, 947, 948, 948, 948, 948, 948]
+work_per_frame = [873803, 875006, 875929, 874899, 874297, 873695, 872491, 871889]
+frame_work_p99 = [1121198, 1121195, 1121195, 1121195, 1121195, 1121194, 1121195, 1121200]
+vblanks = ["1:385,2:562", "1:384,2:563", "1:382,2:564", "1:384,2:563", "1:384,2:563", "1:386,2:561", "1:388,2:559", "1:388,2:559"]
 
 [[speed.train.layouts]]
 path = "pgo/voxide.layout"
-sha256 = "f1aa840c160cf1fbeaf015315e34def31d869b1fd37d3adf38f2dc264fe0f5bd"
+sha256 = "3b7acf19ff24d6acbb9d128dae4fa049c61ef83e8f3a64cd2ed8321cf844c137"
 
 [speed.train.layouts.searched]
-rounds = 600
-seed = 1
+method = "conflict"
+passes = 4
 
 [speed.train.identity]
 tape = "pgo/train.pxtape"
@@ -35,18 +35,18 @@ gate_revision = "97cd078f9d2a33eb6aff274541bccc118f5b12e8"
 
 [speed.unseen]
 offsets = [-48, -36, -24, -12, 0, 12, 24, 36]
-flips = [948, 948, 948, 948, 948, 948, 948, 948]
-work_per_frame = [738578, 740361, 739760, 738579, 737375, 737352, 736750, 736850]
-frame_work_p99 = [1121194, 1121198, 1121198, 1121198, 1121198, 1121194, 1121189, 1121189]
-vblanks = ["1:632,2:315", "1:630,2:317", "1:631,2:316", "1:633,2:314", "1:635,2:312", "1:635,2:312", "1:636,2:311", "1:636,2:311"]
+flips = [948, 948, 947, 948, 948, 948, 948, 947]
+work_per_frame = [724474, 725677, 725840, 724473, 723871, 723871, 723269, 723429]
+frame_work_p99 = [1121187, 1121077, 1121077, 1121077, 1121072, 1120953, 1120944, 1120944]
+vblanks = ["1:631,2:316", "1:629,2:318", "1:629,2:317", "1:632,2:315", "1:632,2:315", "1:633,2:314", "1:634,2:313", "1:633,2:313"]
 
 [[speed.unseen.layouts]]
 path = "pgo/voxide.layout"
-sha256 = "f1aa840c160cf1fbeaf015315e34def31d869b1fd37d3adf38f2dc264fe0f5bd"
+sha256 = "3b7acf19ff24d6acbb9d128dae4fa049c61ef83e8f3a64cd2ed8321cf844c137"
 
 [speed.unseen.layouts.searched]
-rounds = 600
-seed = 1
+method = "conflict"
+passes = 4
 
 [speed.unseen.identity]
 tape = "pgo/unseen.pxtape"
@@ -57,7 +57,7 @@ launch_args = ["--embedded-playtest"]
 gate_revision = "97cd078f9d2a33eb6aff274541bccc118f5b12e8"
 
 [journeys.blocklab]
-ticks = 2809
+ticks = 2812
 open_loop = 35
 clock_waits = 0
 
@@ -67,7 +67,7 @@ open_loop = 16
 clock_waits = 0
 
 [journeys.blocks]
-ticks = 2146
+ticks = 2150
 open_loop = 29
 clock_waits = 0
 
@@ -77,142 +77,142 @@ open_loop = 27
 clock_waits = 0
 
 [journeys.journey]
-ticks = 2863
+ticks = 2870
 open_loop = 44
 clock_waits = 0
 
 [journeys.loading-screen]
-ticks = 473
+ticks = 475
 open_loop = 2
 clock_waits = 0
 
 [journeys.music]
-ticks = 5697
+ticks = 6162
 open_loop = 19
 clock_waits = 0
 
 [journeys.music-lab]
-ticks = 2948
+ticks = 2953
 open_loop = 3
 clock_waits = 0
 
 [journeys.save-repin]
-ticks = 4985
+ticks = 4993
 open_loop = 49
 clock_waits = 0
 
 [journeys.settings-flagged-seen]
-ticks = 441
+ticks = 442
 open_loop = 1
 clock_waits = 0
 
 [journeys.settings-legacy-seen]
-ticks = 625
+ticks = 626
 open_loop = 7
 clock_waits = 0
 
 [journeys.settings-load]
-ticks = 610
+ticks = 611
 open_loop = 2
 clock_waits = 0
 
 [journeys.settings-manual]
-ticks = 2396
+ticks = 2400
 open_loop = 50
 clock_waits = 0
 
 [journeys.settings-menu-quit]
-ticks = 1997
+ticks = 2003
 open_loop = 21
 clock_waits = 0
 
 [journeys.settings-menu-quit-blank]
-ticks = 1802
+ticks = 1808
 open_loop = 12
 clock_waits = 0
 
 [journeys.settings-menu-quit-full]
-ticks = 1799
+ticks = 1801
 open_loop = 13
 clock_waits = 0
 
 [journeys.settings-menu-quit-inferno]
-ticks = 2374
+ticks = 2373
 open_loop = 30
 clock_waits = 0
 
 [journeys.settings-menu-quit-nocard]
-ticks = 1921
+ticks = 1922
 open_loop = 16
 clock_waits = 0
 
 [journeys.settings-menu-quit-removed]
-ticks = 1692
+ticks = 1697
 open_loop = 13
 clock_waits = 0
 
 [journeys.settings-menu-quit-state]
-ticks = 2333
+ticks = 1822
 open_loop = 40
 clock_waits = 0
 
 [journeys.settings-menu-tree]
-ticks = 2641
+ticks = 2644
 open_loop = 91
 clock_waits = 0
 
 [journeys.settings-options-ui]
-ticks = 1112
+ticks = 1114
 open_loop = 32
 clock_waits = 0
 
 [journeys.settings-title-load]
-ticks = 1595
+ticks = 1601
 open_loop = 16
 clock_waits = 0
 
 [journeys.settings-title-load-nocard]
-ticks = 697
+ticks = 698
 open_loop = 7
 clock_waits = 0
 
 [journeys.settings-title-load-nosave]
-ticks = 756
+ticks = 757
 open_loop = 6
 clock_waits = 0
 
 [journeys.settings-title-ui]
-ticks = 758
+ticks = 760
 open_loop = 14
 clock_waits = 0
 
 [journeys.settings-unformatted]
-ticks = 1720
+ticks = 1723
 open_loop = 18
 clock_waits = 0
 
 [journeys.smoke-boot-play]
-ticks = 467
+ticks = 469
 open_loop = 0
 clock_waits = 0
 
 [journeys.torch-door]
-ticks = 1849
+ticks = 1850
 open_loop = 0
 clock_waits = 0
 
 [journeys.torch-light-cave]
-ticks = 3340
+ticks = 3345
 open_loop = 0
 clock_waits = 0
 
 [journeys.torch-light-night]
-ticks = 2106
+ticks = 2108
 open_loop = 0
 clock_waits = 0
 
 [journeys.torch-pit]
-ticks = 967
+ticks = 969
 open_loop = 0
 clock_waits = 0
 
@@ -224,4 +224,4 @@ clock_waits = 0
 [host]
 
 [maps]
-ship = "c47684ccfba88c080f30874b8ef1568e4414d01d705608dcba91c39f9e9f3a37"
+ship = "a45f96b979bc5fe2a6e2c621dc8f2da4e91df392b6a8bc8a29c02696beb66dad"
