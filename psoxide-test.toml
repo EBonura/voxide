@@ -19,7 +19,11 @@ disc = "voxide.cue"
 map = "link.map"
 # The ordering file the ship link followed (`make ship-order`), with its .placed sidecar beside it.
 order = "voxide.order"
+exe = "voxide.exe"
 layout_files = ["pgo/voxide.layout"]
+# The unordered first link `psoxide-test layout` searches the layout for: the shipping variant
+# without +order.
+unordered_env = { PGO_VARIANT = "hot=500" }
 
 # The journeys' disc: the shipping code plus the result receipts, packed with --diag; the state blocks
 # are located in its exe (gate-symbols.txt).
