@@ -4781,7 +4781,7 @@ fn ui_brightness() {
 }
 
 fn load_shared_settings() {
-    let Ok(mut profile) = psx_settings::load_slot_one(SETTINGS_FILE) else {
+    let Ok(mut profile) = psx_settings::load(&mut save::card(), SETTINGS_FILE) else {
         return;
     };
     unsafe {
@@ -4806,7 +4806,7 @@ fn save_shared_settings(fb: &mut screen::Screen, font: &FontAtlas) {
         SETTINGS_PROFILE.set_invert_y(SET_INVERT_Y);
         SETTINGS_PROFILE.sfx_volume = sfx::volume_pct() as u8;
         SETTINGS_PROFILE.music_volume = music::volume_pct() as u8;
-        let mut card = psx_mc::Card::new(psx_mc::HardwareCard::new(psx_mc::Slot::One));
+        let mut card = save::card();
         // Formatting writes 64 card frames in this one call and holds the
         // screen for seconds, so say so first, as the world save does. Saving
         // the record to a formatted card is a few frames, too short to show,

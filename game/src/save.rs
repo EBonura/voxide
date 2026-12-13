@@ -232,7 +232,8 @@ const _: () = assert!(MAX_PAYLOAD >= V1_HDR + FLAT_MAX_EDITS * EDIT_STRIDE);
 // Serialization scratch (BSS, not stack: the payload is ~12.5 KiB at most).
 static mut BUF: [u8; MAX_PAYLOAD] = [0; MAX_PAYLOAD];
 
-fn card() -> Card<HardwareCard> {
+/// Use one card type for worlds and settings so the guest links one filesystem reader.
+pub(super) fn card() -> Card<HardwareCard> {
     Card::new(HardwareCard::new(Slot::One))
 }
 

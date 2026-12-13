@@ -16,6 +16,7 @@ fn profile() -> Profile<5, 0> {
 #[test]
 fn first_press_on_a_blank_card_asks_and_leaves_it_alone() {
     let mut card = Card::new(RamCard::new());
+    assert!(psx_settings::load::<_, 5, 0>(&mut card, FILE).is_err());
     assert_eq!(
         save_to_card(&mut card, FILE, TITLE, &profile(), false),
         CardSave::BlankCard
@@ -35,6 +36,7 @@ fn second_press_formats_the_blank_card_and_saves() {
         CardSave::Saved
     );
     card.validate_filesystem().unwrap();
+    assert_eq!(psx_settings::load(&mut card, FILE).unwrap(), profile());
     let mut bytes = [0u8; psx_settings::MAX_RECORD_LEN];
     let len = card.read(FILE, &mut bytes).unwrap();
     assert_eq!(Profile::<5, 0>::decode(&bytes[..len]).unwrap(), profile());
