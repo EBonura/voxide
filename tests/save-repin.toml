@@ -1,6 +1,6 @@
 # VoXide save and reboot journey: follow the visual TNT route, save its edited
 # world to the gate's fresh formatted card, reboot that card, and load the
-# exact edit count and player health back through the in-game menu.
+# crater size range and exact player health back through the in-game menu.
 #
 #   psoxide-gate run tests/save-repin.toml --disc build/gate/voxide.cue --strict \
 #     --golden-dir tests/golden/voxide
@@ -656,6 +656,14 @@ checkpoint = "world-reloaded"
 golden = false
 [[step.assert]]
 kind = "not_flat"
+[[step.assert]]
+kind = "pixels"
+region = { x = 6, y = 192, w = 90, h = 18 }
+color = [214, 33, 33]
+color_tol = 0
+min_count = 315
+max_count = 315
+note = "17 HP must draw nine filled hearts of 35 pixels each on the restored HUD."
 [[step.assert]]
 kind = "ram"
 sym = "VOXIDE_GATE_STATE"
