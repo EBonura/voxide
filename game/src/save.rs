@@ -467,12 +467,11 @@ fn serialize(p: &Player, day: u32) -> usize {
 // spun) between them. The menu keeps drawing, polling and animating its
 // progress bar throughout.
 
-/// Frames a plan may queue: a format (64), the largest save (`queue_frames`:
-/// title and icon, the data with its container header, a directory entry per
-/// block, and releasing a copy it replaces), and the directory entries of the
-/// other name's copy, deleted afterwards (2 blocks at most, twice over for a
-/// stray from a pulled card).
-const JOB_FRAMES: usize = FORMAT_FRAMES + queue_frames(MAX_PAYLOAD) + 4;
+/// A format leaves no old entries to delete. On an already formatted
+/// card the same allowance covers every old directory entry, even if
+/// a previous interruption left both names present.
+const _: () = assert!(FORMAT_FRAMES >= psx_mc::DATA_BLOCKS);
+const JOB_FRAMES: usize = FORMAT_FRAMES + queue_frames(MAX_PAYLOAD);
 
 static mut JOB: CardJob<JOB_FRAMES> = CardJob::new();
 static mut PAYLOAD: usize = 0;
@@ -569,10 +568,9 @@ pub fn pump() -> Option<Outcome> {
 
 const NAMES: [&str; 2] = [FILE_NAME, FILE_NAME_B];
 
-/// Plan the card writes in RAM: format a blank card, write the payload under
-/// the name not in use, then delete the old file. When the card has no room
-/// for a second copy, overwrite the old file in place instead: not safe
-/// against pulling the card, but it still saves on a nearly full card.
+/// Keep the previous save until the alternate copy is complete. The SDK
+/// needs fresh blocks even for same-name replacement. Report NoSpace
+/// without retrying or freeing the player's only copy.
 #[inline(never)]
 #[optimize(size)]
 fn plan(card: &mut Card<Staged<'_, JOB_FRAMES>>) -> psx_mc::Result<()> {
@@ -611,27 +609,11 @@ fn plan(card: &mut Card<Staged<'_, JOB_FRAMES>>) -> psx_mc::Result<()> {
         _ if have[1] => Some(1),
         _ => None,
     };
-    let mut target = cur.map_or(0, |c| c ^ 1);
+    let target = cur.map_or(0, |c| c ^ 1);
     let payload = unsafe { &BUF[..PAYLOAD] };
-    match card.write(NAMES[target as usize], FILE_TITLE, payload) {
-        Ok(()) => {
-            // Both old copies go once the new one is down, the stray one a
-            // pulled card may have left behind included.
-            let mut s = 0;
-            while s < 2 {
-                if s != target as usize && have[s] {
-                    card.delete(NAMES[s])?;
-                }
-                s += 1;
-            }
-        }
-        // A write with no room queues nothing, so the in-place write starts
-        // from the same plan.
-        Err(McError::NoSpace) if cur.is_some() => {
-            target = cur.unwrap_or(0);
-            card.write(NAMES[target as usize], FILE_TITLE, payload)?;
-        }
-        Err(e) => return Err(e),
+    card.write(NAMES[target as usize], FILE_TITLE, payload)?;
+    if let Some(old) = cur {
+        card.delete(NAMES[old as usize])?;
     }
     unsafe { TARGET = target };
     Ok(())
