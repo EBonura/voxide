@@ -1,9 +1,16 @@
-VoXide (PSX)  -  v0.4.1
+VoXide (PSX)  -  v0.4.3
 ======================
 
 A Minecraft-style survival sandbox for the PlayStation 1, written in Rust.
 This is an early playable build: world generation, mining, crafting and
 survival work, but much of the game is still unfinished.
+In v0.4.3, world saves and settings share a memory card reader. A full card
+reports the problem without a redundant write attempt. Keep three free blocks
+for the largest replacement world so the old copy survives until the new save
+is written.
+
+Version 0.4.2 added torch lighting, doors, beds, levers, pistons and ladders.
+
 
 New in v0.4.1: a LOAD WORLD row on the title screen that brings back the world on
 the memory card (dim, with the reason, when there is no card or no saved world);

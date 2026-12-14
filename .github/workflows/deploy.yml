@@ -26,6 +26,19 @@ jobs:
     steps:
       - name: Check out the reviewed release
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the release from the checked-out source
+        env:
+          GAMES_DIR: ${{ runner.temp }}/ps1-games
+        run: |
+          rustup show
+          make psoxide
+          make host-tests
+          make music-check
+          make release
+          sha256sum release/voxide.bin release/voxide.cue
 
       - name: Validate version and disc package
         id: package

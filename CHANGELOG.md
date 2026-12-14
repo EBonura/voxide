@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 | 2026-12-14
+
+- Share one memory card reader between settings and world loads.
+- Remove a redundant save retry on full cards and reclaim 528 bytes of save queue storage.
+- Check large saves with containers, interrupted saves and preservation of unrelated files.
+
 ## 0.4.2 | 2026-11-25
 
 VoXide now runs on the PSoXide scene core (one resident core, the same as every game on the demo disc; the
