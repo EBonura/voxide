@@ -36,7 +36,7 @@ jobs:
           rustup show
           make psoxide
           make host-tests
-          make music-check
+          sha256sum --check assets/music/committed.sha256
           make release
           sha256sum release/voxide.bin release/voxide.cue
 
@@ -80,7 +80,7 @@ jobs:
           retention-days: 30
 
       - name: Validate destination and optionally publish
-        uses: EBonura/PSoXide/.github/actions/itch-publish@20f05ccf9120248219cad09b4cb87654b8868453
+        uses: EBonura/PSoXide/.github/actions/itch-publish@9c9fc9bfd6f32e9fe63e372e3a3e43f0c7795588
         with:
           source-dir: release
           target: bonnie-studios/voxide:psx
