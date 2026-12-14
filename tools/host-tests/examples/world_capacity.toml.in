@@ -1,0 +1,86 @@
+name = "voxide-restore"
+title = "Load a full v13 world, save it to a new slot and reload after reboot"
+pad = "dualshock"
+max_ticks = 6000
+card_observe = true
+[card_fixture]
+path = "large.mcd"
+sha256 = "@CARD_SHA256@"
+[[step]]
+wait_until = { kind = "pixels", color = [140, 140, 140], color_tol = 4, region = { x = 100, y = 208, w = 125, h = 18 }, min_count = 500 }
+timeout = 1500
+[[step]]
+wait = 120
+[[step]]
+press = ["down"]
+hold = 4
+wait = 16
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 24
+[[step]]
+wait_until = { kind = "pixels", color = [214, 33, 33], color_tol = 0, region = { x = 6, y = 192, w = 90, h = 18 }, min_count = 315, max_count = 315 }
+timeout = 950
+[[step]]
+checkpoint = "restored"
+golden = false
+[[step.assert]]
+kind = "not_flat"
+[[step.assert]]
+kind = "pixels"
+color = [214, 33, 33]
+color_tol = 0
+region = { x = 6, y = 192, w = 90, h = 18 }
+min_count = 315
+max_count = 315
+[[step]]
+press = ["start"]
+hold = 4
+wait = 30
+[[step]]
+press = ["down"]
+hold = 4
+wait = 12
+repeat = 3
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 1350
+[[step]]
+checkpoint = "rewritten"
+golden = false
+[[step.assert]]
+kind = "card_writes"
+min_count = 1
+[[step]]
+card = { action = "snapshot" }
+[[step]]
+card = { action = "reboot" }
+[[step]]
+wait_until = { kind = "pixels", color = [140, 140, 140], color_tol = 4, region = { x = 100, y = 208, w = 125, h = 18 }, min_count = 500 }
+timeout = 1500
+[[step]]
+wait = 120
+[[step]]
+press = ["down"]
+hold = 4
+wait = 16
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 24
+[[step]]
+wait_until = { kind = "pixels", color = [214, 33, 33], color_tol = 0, region = { x = 6, y = 192, w = 90, h = 18 }, min_count = 315, max_count = 315 }
+timeout = 950
+[[step]]
+wait = 100
+[[step]]
+checkpoint = "rebooted"
+golden = false
+[[step.assert]]
+kind = "not_flat"
+[[step.assert]]
+kind = "presenting"
+window = 90
+min_changes = 10
