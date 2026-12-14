@@ -136,6 +136,31 @@ sym = "VOXIDE_SETTINGS_STATE"
 offset = 20
 op = "eq"
 value = 1
+# Leaving the save row dismisses the question. Returning and pressing X
+# once must ask again, without writing any directory frames.
+[[step]]
+press = ["up"]
+hold = 4
+wait = 12
+[[step]]
+press = ["down"]
+hold = 4
+wait = 12
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 120
+[[step]]
+checkpoint = "settings-asks-again-after-navigation"
+golden = false
+[[step.assert]]
+kind = "card_unchanged"
+[[step.assert]]
+kind = "ram"
+sym = "VOXIDE_SETTINGS_STATE"
+offset = 24
+op = "eq"
+value = 3
 # Formatting writes the whole directory and the save follows, all in one call
 # that holds the screen for several seconds, so wait for the result.
 [[step]]

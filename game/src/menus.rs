@@ -57,8 +57,16 @@ fn rows(page: Page) -> &'static [tree::Row] {
     tree::rows(page, at_title())
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn clear_msg() {
-    unsafe { OPT_MSG = "" };
+    // Leaving the row or reopening the menu dismisses the format question.
+    // The next press must ask again, even when the same card is still in.
+    unsafe {
+        OPT_MSG = "";
+        SETTINGS_FORMAT_OK = false;
+    }
+    save::cancel_format();
 }
 
 /// Every cursor and flag back to a cold boot's (quitting to the title).

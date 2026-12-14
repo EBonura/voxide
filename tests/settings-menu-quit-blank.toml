@@ -79,6 +79,30 @@ kind = "ram"
 sym = "VOXIDE_SETTINGS_STATE"
 offset = 36
 op = "zero"
+# Leaving the row cancels permission, even after the cursor comes back.
+[[step]]
+press = ["up"]
+hold = 4
+wait = 12
+[[step]]
+press = ["down"]
+hold = 4
+wait = 12
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 200
+[[step]]
+checkpoint = "world-asks-again-after-navigation"
+golden = false
+[[step.assert]]
+kind = "card_unchanged"
+[[step.assert]]
+kind = "ram"
+sym = "VOXIDE_SETTINGS_STATE"
+offset = 12
+op = "eq"
+value = 4
 [[step]]
 press = ["cross"]
 hold = 4

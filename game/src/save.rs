@@ -484,8 +484,12 @@ static mut SAVE_SEQ: u32 = 0;
 /// once known; the next save goes under the other.
 static mut CUR_SLOT: Option<u8> = None;
 static mut TARGET: u8 = 0;
-/// The player has been told the card is blank and saved again anyway.
+/// A blank-card prompt is waiting for the next press on this save row.
 static mut FORMAT_OK: bool = false;
+
+pub(super) fn cancel_format() {
+    unsafe { FORMAT_OK = false };
+}
 
 /// What a finished save reports.
 pub enum Outcome {
@@ -517,10 +521,14 @@ pub fn progress() -> i32 {
     unsafe { JOB.progress_q8() as i32 }
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn fail(o: Outcome) -> Option<Outcome> {
     unsafe {
         JOB.abort();
         WRITING = false;
+        // Removal or any other error replaces the format prompt too.
+        FORMAT_OK = matches!(o, Outcome::NeedFormat);
     }
     Some(o)
 }
@@ -578,7 +586,6 @@ fn plan(card: &mut Card<Staged<'_, JOB_FRAMES>>) -> psx_mc::Result<()> {
         // A card with no directory may be blank or may hold something this
         // game cannot read; formatting erases it, so ask first, as the BIOS does.
         if !unsafe { FORMAT_OK } {
-            unsafe { FORMAT_OK = true };
             return Err(McError::NotFormatted);
         }
         card.format()?;
