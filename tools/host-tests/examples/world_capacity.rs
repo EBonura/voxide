@@ -98,9 +98,48 @@ fn expand(mut card: Card<RamCard>) -> RamCard {
     card.into_inner()
 }
 
+/// Reserve unrelated files on a copy of the capacity fixture. Each file
+/// consumes one block, with distinct payloads to detect collateral damage.
+fn reserve(mut card: Card<RamCard>, free: usize) -> RamCard {
+    assert_eq!(read(&mut card, A).len(), CELLS + edits::CARD_MAX);
+    let available = card.free_blocks().unwrap();
+    assert_eq!(available, psx_mc::DATA_BLOCKS - 3);
+    for n in free..available {
+        card.write(
+            &format!("BESLES-00000TEST{n:02}"),
+            "OTHER GAME",
+            &[n as u8; 128],
+        )
+        .unwrap();
+    }
+    card.validate_filesystem().unwrap();
+    assert_eq!(card.free_blocks().unwrap(), free);
+    card.into_inner()
+}
+
 fn check(mut initial: Card<RamCard>, mut rewritten: Card<RamCard>) {
     let before = read(&mut initial, A);
+    let free = initial.free_blocks().unwrap();
+    if free < 3 {
+        assert_eq!(before.len(), CELLS + edits::CARD_MAX);
+        assert!(
+            initial.into_inner().image() == rewritten.into_inner().image(),
+            "a refused save changed the virtual card"
+        );
+        println!("Save refused with {free} blocks free. Entire card unchanged.");
+        return;
+    }
     let after = read(&mut rewritten, B);
+    assert_eq!(rewritten.free_blocks().unwrap(), free);
+    assert_eq!(rewritten.read(A, &mut []), Err(psx_mc::Error::NotFound));
+    for n in free..psx_mc::DATA_BLOCKS - 3 {
+        let name = format!("BESLES-00000TEST{n:02}");
+        for card in [&mut initial, &mut rewritten] {
+            let mut payload = [0; 128];
+            assert_eq!(card.read(&name, &mut payload).unwrap(), payload.len());
+            assert_eq!(payload, [n as u8; 128], "unrelated file {name}");
+        }
+    }
     assert_eq!(before.len(), CELLS + edits::CARD_MAX);
     assert_eq!(after.len(), before.len());
     // Position, health, inventory, seed and respawn. Day and weather advance.
@@ -132,13 +171,18 @@ fn main() {
     assert_eq!(
         args.len(),
         4,
-        "expand SOURCE.mcd LARGE.mcd or check LARGE.mcd REWRITTEN.mcd"
+        "expand|exact|short|full INPUT.mcd NEW.mcd or check LARGE.mcd REWRITTEN.mcd"
     );
     let card =
         |i: usize| Card::new(RamCard::from_image(&std::fs::read(&args[i]).unwrap()).unwrap());
     match args[1].as_str() {
-        "expand" => {
-            let expanded = expand(card(2));
+        "expand" | "exact" | "short" | "full" => {
+            let expanded = match args[1].as_str() {
+                "exact" => reserve(card(2), 3),
+                "short" => reserve(card(2), 2),
+                "full" => reserve(card(2), 0),
+                _ => expand(card(2)),
+            };
             let mut file = std::fs::OpenOptions::new()
                 .create_new(true)
                 .write(true)
@@ -147,6 +191,6 @@ fn main() {
             file.write_all(expanded.image()).unwrap();
         }
         "check" => check(card(2), card(3)),
-        _ => panic!("expected expand or check"),
+        _ => panic!("unknown capacity operation"),
     }
 }

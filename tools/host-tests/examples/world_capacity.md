@@ -36,3 +36,36 @@ each furnace result and remaining fuel, and every cell by position. It
 allows chunk ordering, time and weather to change. The visible load and
 reboot checks alone cannot establish that all records survived. This
 exercise tests serialization at capacity, not in-game container placement.
+
+## Free space boundary
+
+The SDK writes a fresh chain before retiring the previous one. A three-block
+world needs three free blocks even when replacing a save. The following
+commands continue the example above. They reserve the rest of the virtual
+card with distinct one-block files. Use one case per run.
+
+```sh
+scenario=exact # or short (two free), full (none free)
+dir="$out/$scenario"
+mkdir "$dir"
+"$tool" "$scenario" "$out/large.mcd" "$dir/large.mcd"
+hash=$(shasum -a 256 "$dir/large.mcd" | cut -d' ' -f1)
+awk -v sha="$hash" -v scenario="$scenario" '
+    { sub(/@CARD_SHA256@/, sha) }
+    scenario != "exact" && /^kind = "card_writes"/ {
+        print "kind = \"card_unchanged\""
+        getline
+        next
+    }
+    { print }
+' "$examples/world_capacity.toml.in" > "$dir/pressure.toml"
+psoxide-gate run "$dir/pressure.toml" --no-hw --hardware real --jobs 1 \
+    --disc "$PWD/build/ship/voxide.cue" --out "$dir/report"
+"$tool" check "$dir/large.mcd" "$dir/report/voxide-restore/cards/card-step-011.mcd"
+```
+
+Inspect the rewritten checkpoint. The exact case should show SAVED and
+the checker verifies the active B save, retirement of A, the original
+free-block count and all nine unrelated files. Both refusal cases should
+show MEMORY CARD FULL. An unchanged image alone could also mean the player
+missed the save button. Check the message and the rebooted world as well.
