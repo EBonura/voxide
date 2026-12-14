@@ -45,6 +45,14 @@ checkpoint = "title-load-no-save"
 golden = false
 strict = [{ x = 102, y = 130, w = 116, h = 15 }, { x = 24, y = 226, w = 272, h = 14 }]
 [[step.assert]]
+kind = "pixels"
+region = { x = 114, y = 226, w = 206, h = 10 }
+color = [255, 255, 206]
+color_tol = 0
+min_count = 436
+max_count = 436
+note = "The title must render the matching unavailable-world reason in the footer."
+[[step.assert]]
 kind = "ram"
 sym = "VOXIDE_SETTINGS_STATE"
 offset = 12
