@@ -44,7 +44,25 @@ pub fn compile_and_run(
     let program = scratch.0.join("program.rs");
     let binary = scratch.0.join("program");
     std::fs::write(&program, source).expect("write generated program");
+    // Standalone slices also use the SDK math routines linked by this
+    // integration test. Cargo places the host rlibs beside the test binary.
+    let exe = std::env::current_exe().expect("host test path");
+    let deps = exe.parent().unwrap();
+    let math = std::fs::read_dir(deps)
+        .expect("host dependencies")
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("libpsx_math-") && name.ends_with(".rlib")
+        })
+        .max_by_key(|entry| entry.metadata().and_then(|m| m.modified()).ok())
+        .expect("host psx-math rlib");
     let compiled = Command::new("rustc")
+        .arg("-L")
+        .arg(format!("dependency={}", deps.display()))
+        .arg("--extern")
+        .arg(format!("psx_math={}", math.path().display()))
         .args(compile_args)
         .arg(&program)
         .arg("-o")
