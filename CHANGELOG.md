@@ -2,6 +2,7 @@
 
 ## 0.4.4 | Release candidate
 
+- Cross and Start now close the title screen’s Controls and Credits pages without reopening them.
 - Moving the highlight and pressing Cross together now only moves the highlight. Press Cross again to save, load or quit.
 - Leaving a memory card format warning cancels the request. Returning to the row requires a fresh confirmation.
 - Pressing Cross and a horizontal direction together now toggles Invert Look Y or Tutorial once.

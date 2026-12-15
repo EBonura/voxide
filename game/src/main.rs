@@ -4442,7 +4442,9 @@ fn main_menu(fb: &mut screen::Screen, font: &FontAtlas) {
             music::start(true);
         }
         let mut pad = poll_pad().buttons;
-        let settings_was_open = settings;
+        // Only a poll that begins on the title can activate a title row.
+        // Otherwise Cross or Start closing a card would immediately reopen it.
+        let mut go = false;
         // The ring is complete; one idle-tier tick keeps it centred and
         // services stragglers without costing the menu anything.
         world::recenter(unsafe { WORLD_BX }, unsafe { WORLD_BZ });
@@ -4487,20 +4489,20 @@ fn main_menu(fb: &mut screen::Screen, font: &FontAtlas) {
                 sfx::blip();
             }
         } else {
-            if pad.pressed_since(prev, button::UP) {
+            let up = pad.pressed_since(prev, button::UP);
+            let down = pad.pressed_since(prev, button::DOWN);
+            if up {
                 sel = (sel + 5) % 6;
                 sfx::blip();
             }
-            if pad.pressed_since(prev, button::DOWN) {
+            if down {
                 sel = (sel + 1) % 6;
                 sfx::blip();
             }
+            go = !up
+                && !down
+                && (pad.pressed_since(prev, button::CROSS) || pad.pressed_since(prev, button::START));
         }
-        let go = credits == 0
-            && !controls
-            && !settings
-            && !settings_was_open
-            && (pad.pressed_since(prev, button::CROSS) || pad.pressed_since(prev, button::START));
         let cross = pad.pressed_since(prev, button::CROSS);
         prev = pad;
         if go && sel == 1 {

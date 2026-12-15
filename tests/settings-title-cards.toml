@@ -1,0 +1,99 @@
+# A single input can close a card or open one, never both. These checks
+# also run against a shipping disc, which exposes no menu RAM receipts.
+name = "voxide-settings-title-cards"
+title = "VoXide: title cards close once and re-open only on a fresh press"
+disc = ["build/gate/voxide.cue"]
+pad = "dualshock"
+memcard = "fresh"
+max_ticks = 2000
+
+[[step]]
+wait_until = { kind = "pixels", color = [140, 140, 140], color_tol = 4, region = { x = 100, y = 208, w = 125, h = 18 }, min_count = 500 }
+timeout = 1500
+[[step]]
+wait = 120
+
+# Up + Cross only selects Credits. Its button is now highlighted.
+[[step]]
+press = ["up", "cross"]
+hold = 12
+wait = 16
+[[step.assert]]
+kind = "pixels"
+region = { x = 100, y = 148, w = 120, h = 18 }
+color = [140, 140, 140]
+color_tol = 4
+min_count = 500
+
+# Open, turn the page, then close it with Cross.
+[[step]]
+press = ["cross"]
+hold = 8
+wait = 16
+repeat = 2
+[[step.assert]]
+kind = "pixels"
+region = { x = 100, y = 148, w = 120, h = 18 }
+color = [198, 198, 198]
+color_tol = 5
+min_count = 500
+[[step]]
+press = ["cross"]
+hold = 12
+wait = 16
+[[step.assert]]
+kind = "pixels"
+region = { x = 100, y = 148, w = 120, h = 18 }
+color = [140, 140, 140]
+color_tol = 4
+min_count = 500
+
+# Controls. Cross on DONE must return to the title even when held.
+[[step]]
+press = ["up"]
+hold = 4
+wait = 16
+repeat = 2
+[[step]]
+press = ["cross"]
+hold = 8
+wait = 16
+repeat = 2
+[[step.assert]]
+kind = "pixels"
+region = { x = 100, y = 148, w = 120, h = 18 }
+color = [198, 198, 198]
+color_tol = 5
+min_count = 500
+[[step]]
+press = ["cross"]
+hold = 12
+wait = 16
+[[step.assert]]
+kind = "pixels"
+region = { x = 100, y = 148, w = 120, h = 18 }
+color = [140, 140, 140]
+color_tol = 4
+min_count = 500
+[[step]]
+press = ["cross"]
+hold = 8
+wait = 16
+[[step.assert]]
+kind = "pixels"
+region = { x = 100, y = 148, w = 120, h = 18 }
+color = [198, 198, 198]
+color_tol = 5
+min_count = 500
+[[step]]
+press = ["start"]
+hold = 12
+wait = 16
+[[step.assert]]
+kind = "pixels"
+region = { x = 100, y = 148, w = 120, h = 18 }
+color = [140, 140, 140]
+color_tol = 4
+min_count = 500
+[[step.assert]]
+kind = "card_unchanged"
