@@ -179,3 +179,12 @@ pub fn holds_settings(page: Page) -> bool {
         Page::Options | Page::Video | Page::Sound | Page::Sticks
     )
 }
+
+/// Keep confirmed buttons latched throughout a world save, including its
+/// final poll. Up and Down use held-state repeat, so replaying them could
+/// move off the save row and dismiss a format prompt before it is drawn.
+#[inline(always)]
+pub fn during_save(previous: psx_pad::ButtonState) -> psx_pad::ButtonState {
+    use psx_pad::button;
+    psx_pad::ButtonState::from_bits(previous.bits() & !(button::UP | button::DOWN))
+}

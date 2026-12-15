@@ -7,6 +7,24 @@ mod menu_tree;
 
 use menu_tree::*;
 
+#[test]
+fn saving_blocks_repeats_without_rearming_held_confirm() {
+    use psx_pad::{button, ButtonState};
+    for direction in [button::UP, button::DOWN, button::UP | button::DOWN] {
+        let held = ButtonState::from_bits(direction | button::CROSS);
+        let mut previous = held;
+        // Sixteen directory reads, then the poll that asks about formatting.
+        for _ in 0..=psx_mc::DIR_FRAMES {
+            let pad = during_save(previous);
+            assert!(!pad.is_held(button::UP | button::DOWN));
+            assert!(!pad.pressed_since(previous, button::CROSS));
+            previous = pad;
+        }
+        assert!(!held.pressed_since(previous, button::CROSS));
+        assert!(held.pressed_since(ButtonState::NONE, button::CROSS));
+    }
+}
+
 const ALL: [Page; PAGES] = [
     Page::Pause,
     Page::Options,

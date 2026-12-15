@@ -5626,7 +5626,7 @@ fn enchant_next(p: &Player) -> u8 {
 #[inline(never)]
 #[optimize(size)]
 fn save_step(pad: &mut ButtonState, previous: ButtonState) {
-    *pad = previous;
+    *pad = menu_tree::during_save(previous);
     if let Some(o) = save::pump() {
         unsafe {
             OPT_MSG = match &o {

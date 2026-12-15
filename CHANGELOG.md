@@ -2,6 +2,7 @@
 
 ## 0.4.4 | Release candidate
 
+- Holding Up or Down while confirming a world save no longer moves the cursor during saving or dismisses the blank-card warning.
 - Selecting an empty hotbar slot now clears the caption instead of showing “BLOCK 000”.
 - Cross and Start now close the title screen’s Controls and Credits pages without reopening them.
 - Moving the highlight and pressing Cross together now only moves the highlight. Press Cross again to save, load or quit.

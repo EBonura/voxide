@@ -1,0 +1,74 @@
+name = "voxide-save-held"
+title = "VoXide: releasing Down during Save World preserves the blank-card prompt"
+pad = "dualshock"
+max_ticks = 6000
+card_observe = true
+memcard = "fresh"
+[card_fixture]
+path = "tests/fixtures/unformatted.mcd"
+sha256 = "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+
+[[step]]
+wait_until = { kind = "pixels", color = [140, 140, 140], color_tol = 4, region = { x = 100, y = 208, w = 125, h = 18 }, min_count = 500 }
+timeout = 1500
+[[step]]
+wait = 150
+[[step]]
+sync = "poll"
+press = ["cross"]
+hold = 4
+[[step]]
+wait = 520
+[[step]]
+sync = "poll"
+press = ["start"]
+hold = 4
+wait = 12
+[[step]]
+sync = "poll"
+press = ["down"]
+hold = 4
+wait = 12
+repeat = 2
+[[step]]
+checkpoint = "controls"
+golden = false
+[[step.assert]]
+kind = "card_unchanged"
+
+# Down selects Save World. Cross confirms it on poll 5, with Down still
+# held. Release both during the 16 card reads and the planning poll.
+[[step]]
+sync = "poll"
+press = ["down"]
+hold = 4
+[[step]]
+sync = "poll"
+press = ["down", "cross"]
+hold = 1
+wait = 32
+[[step]]
+checkpoint = "blank-card-prompt"
+golden = false
+[[step.assert]]
+kind = "card_unchanged"
+[[step.assert]]
+kind = "frame_diff"
+from = "controls"
+region = { x = 42, y = 90, w = 236, h = 10 }
+min_changed = 0.3
+
+# A fresh Cross should accept the pending question. Losing the question
+# or moving to Load World would leave the card untouched.
+[[step]]
+sync = "poll"
+press = ["cross"]
+hold = 4
+[[step]]
+wait = 900
+[[step]]
+checkpoint = "confirmed-manual-save"
+golden = false
+[[step.assert]]
+kind = "card_writes"
+min_count = 1
