@@ -4397,14 +4397,14 @@ o 1fb985231f8f3b65 19 800994b4 psx_rt::cache::flush_instruction_cache
 o e4efcc82ad7b429c 67 80099500 voxide::world::collect_neighbour_torches
 o 74b1d9c98c5224ee 47 8009960c voxide::chest_find
 o 8834a2128188469c 47 800996c8 voxide::inv::why_not
-o f20c597e938792f0 44 80099784 voxide::save_step
-o 504169a996bd6a5b 44 80099834 voxide::clear_world_entities
-o e1a34c596b2c8c67 44 800998e4 voxide::world::near_rain
-o e886934b905bc8e3 44 80099994 <psx_vram::VramRect>::new
-o 03ffca3a16ad3d92 42 80099a44 <psx_rt::cache::HwBus as psx_rt::cache::Bus>::dma_busy
-o d8b58a69725184ad 40 80099aec voxide::music::enter_world
-o 3c79b75bafa2e9a5 40 80099b8c core::panicking::assert_failed_inner
-o 0120aaa8c9b4c85c 39 80099c2c voxide::ui_alloc
+o f2be58c93f4cd7a7 45 80099784 voxide::save_step
+o 504169a996bd6a5b 44 80099838 voxide::clear_world_entities
+o e1a34c596b2c8c67 44 800998e8 voxide::world::near_rain
+o e886934b905bc8e3 44 80099998 <psx_vram::VramRect>::new
+o 03ffca3a16ad3d92 42 80099a48 <psx_rt::cache::HwBus as psx_rt::cache::Bus>::dma_busy
+o d8b58a69725184ad 40 80099af0 voxide::music::enter_world
+o 3c79b75bafa2e9a5 40 80099b90 core::panicking::assert_failed_inner
+o 17046b35b489e151 38 80099c30 psx_rt::entry::settle_channel
 o 0474c5f3e7ace672 39 80099cc8 voxide::quit_to_title
 o 50b34412e2dc2369 8 80099d64 voxide::light_portal
 o 8b155309dd429c58 101 80099d84 voxide::inv::inventory_open
