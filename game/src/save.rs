@@ -582,14 +582,7 @@ const NAMES: [&str; 2] = [FILE_NAME, FILE_NAME_B];
 #[inline(never)]
 #[optimize(size)]
 fn plan(card: &mut Card<Staged<'_, JOB_FRAMES>>) -> psx_mc::Result<()> {
-    if !card.is_formatted()? {
-        // A card with no directory may be blank or may hold something this
-        // game cannot read; formatting erases it, so ask first, as the BIOS does.
-        if !unsafe { FORMAT_OK } {
-            return Err(McError::NotFormatted);
-        }
-        card.format()?;
-    }
+    crate::settings_menu::prepare_card(card, unsafe { FORMAT_OK })?;
     let mut list = [psx_mc::Entry {
         name: [0; psx_mc::MAX_NAME_LEN + 1],
         name_len: 0,

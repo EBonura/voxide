@@ -1,6 +1,19 @@
 use psx_mc::{Block, Card};
 use psx_settings::{CardError, Profile};
 
+/// A second press confirms formatting a blank card. A directory that has
+/// appeared since the prompt means the player needs to start a fresh save.
+/// Both settings and staged world saves discard the prompt on this error.
+#[inline]
+pub fn prepare_card<B: Block>(card: &mut Card<B>, format_ok: bool) -> psx_mc::Result<()> {
+    match (card.is_formatted()?, format_ok) {
+        (true, false) => Ok(()),
+        (false, false) => Err(psx_mc::Error::NotFormatted),
+        (false, true) => card.format(),
+        (true, true) => Err(psx_mc::Error::Exists),
+    }
+}
+
 /// What one press of SAVE SETTINGS did to the card.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum CardSave {
@@ -21,12 +34,11 @@ pub fn save_to_card<B: Block, const ACTIONS: usize, const SCORES: usize>(
     profile: &Profile<ACTIONS, SCORES>,
     format_ok: bool,
 ) -> CardSave {
-    let result = if format_ok {
-        psx_settings::format_and_save(card, name, title, profile)
-    } else {
-        psx_settings::save(card, name, title, profile)
-    };
-    match result {
+    // The ordinary settings save already probes for a blank card.
+    if format_ok && prepare_card(card, true).is_err() {
+        return CardSave::Failed;
+    }
+    match psx_settings::save(card, name, title, profile) {
         Ok(()) => CardSave::Saved,
         Err(CardError::Card(psx_mc::Error::NotFormatted)) => CardSave::BlankCard,
         Err(_) => CardSave::Failed,
