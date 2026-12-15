@@ -12671,7 +12671,11 @@ fn draw_hud(font: &FontAtlas, player: Player) {
         }
         if player.selected != HUD_NAME_LAST {
             HUD_NAME_LAST = player.selected;
-            HUD_NAME_T = HUD_NAME_HOLD;
+            HUD_NAME_T = if player.selected == AIR {
+                0
+            } else {
+                HUD_NAME_HOLD
+            };
         }
         if HUD_NAME_T > 0 {
             HUD_NAME_T -= 1;

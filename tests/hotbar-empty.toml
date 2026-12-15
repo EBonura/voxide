@@ -1,0 +1,46 @@
+# The old empty caption had 243 white pixels here. Dirt has 181 on this route.
+name = "voxide-hotbar"
+title = "An empty slot clears the caption and a filled slot brings it back"
+pad = "dualshock"
+max_ticks = 1900
+
+[[step]]
+wait_until = { kind = "pixels", color = [140,140,140], color_tol = 4, region = { x = 100, y = 208, w = 125, h = 18 }, min_count = 500 }
+timeout = 1200
+
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 130
+
+[[step]]
+press = ["l1"]
+hold = 6
+wait = 12
+
+[[step]]
+checkpoint = "empty"
+golden = false
+[[step.assert]]
+kind = "pixels"
+region = { x = 124, y = 172, w = 72, h = 8 }
+color = [255, 255, 255]
+color_tol = 10
+max_count = 10
+
+[[step]]
+press = ["r1"]
+hold = 6
+wait = 12
+
+[[step]]
+checkpoint = "filled"
+golden = false
+[[step.assert]]
+kind = "pixels"
+region = { x = 124, y = 172, w = 72, h = 8 }
+color = [255, 255, 255]
+color_tol = 10
+min_count = 85
+[[step.assert]]
+kind = "card_unchanged"
