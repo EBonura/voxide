@@ -77,7 +77,8 @@ press = ["down"]
 hold = 4
 wait = 12
 [[step]]
-press = ["down"]
+label = "A simultaneous Cross must not activate the newly highlighted Save and Quit row"
+press = ["down", "cross"]
 hold = 4
 wait = 12
 [[step.assert]]
@@ -86,6 +87,13 @@ sym = "VOXIDE_SETTINGS_STATE"
 offset = 16
 op = "eq"
 value = 5
+[[step.assert]]
+kind = "ram"
+sym = "VOXIDE_SETTINGS_STATE"
+offset = 40
+op = "zero"
+[[step.assert]]
+kind = "card_unchanged"
 [[step]]
 checkpoint = "quit-selected"
 golden = false

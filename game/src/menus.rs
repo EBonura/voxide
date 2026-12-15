@@ -164,11 +164,20 @@ fn step(pad: ButtonState, prev: ButtonState, up: bool, down: bool) -> Option<Kin
     let n = rows.len();
     let mut cur = (unsafe { CUR[page as usize] } as usize).min(n - 1);
     if up || down {
-        cur = if up { (cur + n - 1) % n } else { (cur + 1) % n };
+        cur = if up {
+            cur.checked_sub(1).unwrap_or(n - 1)
+        } else if cur + 1 == n {
+            0
+        } else {
+            cur + 1
+        };
+        unsafe { CUR[page as usize] = cur as u8 };
         clear_msg();
         sfx::blip();
+        // Never activate a row the player hasn't seen highlighted yet.
+        // In particular, Up from Back to Game wraps to Save and Quit.
+        return None;
     }
-    unsafe { CUR[page as usize] = cur as u8 };
     let kind = rows[cur].kind;
     let dir = if pad.pressed_since(prev, button::LEFT) {
         -1
@@ -177,39 +186,19 @@ fn step(pad: ButtonState, prev: ButtonState, up: bool, down: bool) -> Option<Kin
     } else {
         0
     };
-    if dir != 0 {
-        match kind {
-            Kind::Set(i) => {
-                setting_adjust(i, dir);
-                clear_msg();
-                sfx::blip();
-            }
-            Kind::Tutorial => {
-                toggle_tutorial();
-                sfx::blip();
-            }
-            _ => {}
-        }
-    }
-    if !pad.pressed_since(prev, button::CROSS) {
-        return None;
-    }
-    // X on a two-state row flips it, as it always did for the tutorial.
+    // A direction and Cross in the same poll must not toggle twice.
+    let cross = pad.pressed_since(prev, button::CROSS);
     match kind {
-        Kind::Set(tree::S_INVERT_Y) => {
-            setting_adjust(tree::S_INVERT_Y, 1);
+        Kind::Set(i) if dir != 0 || (cross && i == tree::S_INVERT_Y) => {
+            setting_adjust(i, dir);
             clear_msg();
-            sfx::blip();
-            None
         }
-        Kind::Set(_) => None,
-        Kind::Tutorial => {
-            toggle_tutorial();
-            sfx::blip();
-            None
-        }
-        k => Some(k),
+        Kind::Tutorial if dir != 0 || cross => toggle_tutorial(),
+        Kind::Set(_) | Kind::Tutorial => return None,
+        k => return cross.then_some(k),
     }
+    sfx::blip();
+    None
 }
 
 /// One frame of the open page. `world` is the player and the world clock in a

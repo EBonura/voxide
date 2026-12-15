@@ -289,6 +289,34 @@ press = ["down"]
 hold = 4
 wait = 12
 [[step]]
+checkpoint = "invert-before"
+golden = false
+[[step]]
+label = "Right and Cross together toggle Invert Look Y once"
+press = ["right", "cross"]
+hold = 4
+wait = 12
+[[step]]
+checkpoint = "invert-toggled"
+golden = false
+[[step.assert]]
+kind = "frame_diff"
+from = "invert-before"
+region = { x = 248, y = 58, w = 30, h = 12 }
+min_changed = 0.05
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 12
+[[step]]
+checkpoint = "invert-restored"
+golden = false
+[[step.assert]]
+kind = "frame_diff"
+from = "invert-before"
+region = { x = 248, y = 58, w = 30, h = 12 }
+max_changed = 0.0
+[[step]]
 press = ["down"]
 hold = 4
 wait = 12
