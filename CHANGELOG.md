@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Moving the highlight and pressing Cross together now only moves the highlight. Press Cross again to save, load or quit.
+- Leaving a memory card format warning cancels the request. Returning to the row requires a fresh confirmation.
+- Pressing Cross and a horizontal direction together now toggles Invert Look Y or Tutorial once.
+
 ## 0.4.3 | 2026-12-14
 
 - Share one memory card reader between settings and world loads.
