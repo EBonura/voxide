@@ -3860,6 +3860,8 @@ w 128:52689 129:52689 130:52689 131:52689 132:52689 133:52689 134:52689 135:5268
 w 144:22619 145:22619 146:22619 147:22619 148:22619 149:22619 150:22619
 # placement: psoxide-pgo search, method conflict resume passes 1 top 2 offsets 5: 6 window replays, 2 moves kept, objective 1.0001 -> 0.9739
 # placement windows: train (weight 1)
+# Portability: substitute crop_odds for 588 words of cold filler including the platform-specific splash draw.
+# The next sections move by exactly 4096 bytes. All 215 profiled functions keep their cache offsets.
 s 80010430
 o fb392a45a9f24184 573 80010430 voxide_chunk_faces
 o d46a390678af19e2 151 80010d24 voxide_plane_in_frustum
@@ -4403,100 +4405,83 @@ o d47739522494f9a6 165 8009a170 voxide::world::rebuild_plane_bounds
 o 1625a3f9c35e8edb 39 8009a404 voxide::world::pick_spawn::open_plains
 o 431e73022a1f60c4 21 8009a4a0 psx_io::cd::drain_response_limited
 o 311071ec05fad43f 38 8009a4f4 <psx_sfx::OneShot>::ticks
-o 504ced1e13892ac9 38 8009a58c voxide::inv::chest_spot
-o 17046b35b489e151 38 8009a624 psx_rt::entry::settle_channel
-o 9ab13e378faa8723 36 8009a6bc psx_rt::present::settle_loading_frame_cold::<psx_rt::present::Hardware> @psx_rt
-o bb47918e97d19622 35 8009a74c voxide::present_loading
-o a84f6a0dfa379965 35 8009a7d8 <psx_mc::Card<psx_mc::hardware::HardwareCard>>::is_formatted @voxide
-o e306183dc040ccda 35 8009a864 psx_rt::present::wait_drawn_idle_on::<psx_rt::present::Hardware> @psx_rt
-o 2d11242d6e3ecaff 34 8009a8f0 psx_rt::present::settle_loading_frame_drawn_cold::<psx_rt::present::Hardware> @psx_rt
-o 7fe12cad23b73a15 33 8009a978 psx_gpu::compat::draw_rect_flat
-o 49513964ef9c5c60 33 8009a9fc psx_gpu::gpu::draw::<psx_display::brightness::BrightnessOverlay> @psx_splash
-o 1e6c956e362724e9 31 8009aa80 voxide::eat
-o e265ae432e13c8e4 31 8009aafc __psx_rt_flush_i_cache
-o 963cdda573c57ace 31 8009ab78 voxide::loading::dirt
-o a7bac4ff7da7e161 30 8009abf4 <psx_mc::Card<psx_mc::hardware::HardwareCard>>::write_dir @voxide
-o d370634784685c3b 30 8009ac6c voxide::inv::pane_item
-o 39cc01028b3d7638 30 8009ace4 voxide::mob::death_at
-o 9e68109a7d147e7d 30 8009ad5c psx_gpu::gpu::draw::<psx_gpu::prim::FillRect> @psx_gpu
-o 5da91cb6c9f27649 29 8009add4 voxide::tool_for
-o ab6358eae077f5f4 29 8009ae48 voxide::xp_total
-o 4e55d4e698c3a2d2 29 8009aebc voxide::inv::place_ones
-o ab21802f9af95461 29 8009af30 voxide::inv::furnace_list
-o da1d569338dd05f6 29 8009afa4 voxide::inv::furn_fits
-o 5912201c5946a1d9 29 8009b018 voxide::grid::take_all
-o a67d409ba7ad4d97 29 8009b08c psx_io::gpu::handoff::write_commands_slow
-o 0845c9a4ae4a47a1 29 8009b100 psx_rt::cache::spin_until_idle::<psx_rt::cache::HwBus> @psx_rt
-o 75abbc95ee7e6f8c 28 8009b174 psx_io::cd::finish_failed_polled_command
-o 6c243e6ca701a085 28 8009b1e4 voxide::shape::world_box
-o 678aad5699a45515 28 8009b254 voxide::menus::open
-o 52308c5c005fd4f3 27 8009b2c4 psx_core::fatal::fill
-o b7b999efec1dfe1e 27 8009b330 psx_io::gpu::settle_busy_gpu_channel
-o 9b0c3d7d60f470c0 26 8009b39c voxide::equip::swap_hands
-o 390916d7f90e5cd0 26 8009b404 voxide::menus::back
-o b67d450388eb4b8d 18 8009b46c psx_rt_fatal_fault
-o f700e1eda0c8fbf0 516 8009b4b4 voxide::world::arena_alloc
-o 7b0a8988b2d9bcbd 82 8009bcc4 <psx_gpu::prim::QuadTexturedMaterial>::with_material
-o 7cb831b0e2a638da 25 8009be0c voxide::show_intro
-o 504afee48c862d51 25 8009be70 voxide::inv::put_in_offhand
-o 810d7549ec0703d2 25 8009bed4 psx_io::gpu::write_commands_when_ready_slow
-o 76a12977423d9ee5 23 8009bf38 voxide::enter_dimension::{closure#0} @voxide
-o 4db0e06be8f75ec2 23 8009bf94 voxide::menus::reset_session
-o f5ed03268d4bfc75 22 8009bff0 voxide::save::legacy_armor
-o 835bf17ef532a527 21 8009c048 voxide::tex::icon_of
-o e514bd6296c0152e 21 8009c09c <psx_io::periph::Cd as psx_io::cd::xa::Drive>::begin_stop
-o 3c820e441c6f2cae 20 8009c0f0 psx_io::gpu::handoff::write_display_control_slow
-o 3c820e441c6f2cae 20 8009c140 psx_io::gpu::handoff::write_command_slow
-o fe14467a7c295701 17 8009c190 psx_io::cd::xa::set_mixer
-o 9f394916852c453a 17 8009c1d4 <psx_vram::TexturePage>::uv_word
-o df5ac83cfef1cca6 305 8009c218 voxide::block_light
-o f276c50bc153a0e6 16 8009c6dc psx_core::fnv::of_ram
-o 2e3833728c0c40d1 16 8009c71c psx_gpu::compat::draw_quad_textured_material
-o b58618e8325291c8 16 8009c75c __rustc::rust_begin_unwind
-o 7f32f61731d963cb 15 8009c79c psx_core::fatal::gp0
-o fabe50f7fc5586cf 15 8009c7d8 psx_io::gpu::handoff::display_control_guard_slow
-o b56e790eb87b7829 14 8009c814 voxide::save::put_i16
-o b56e790eb87b7829 14 8009c84c voxide::save::put_u16
-o deefb37daffabf0a 14 8009c884 <voxide::controls::Listed as voxide::controls::Ink>::pill
-o deefb37daffabf0a 14 8009c8bc <voxide::controls::Listed as voxide::controls::Ink>::text
-o deefb37daffabf0a 14 8009c8f4 <voxide::controls::Now as voxide::controls::Ink>::text
-o 1cbd34f45459bddc 11 8009c92c voxide::save::clear_containers
-o d589c0aab689e1b3 11 8009c958 voxide::menus::quit_after
-o e01572176ae0c921 11 8009c984 psx_io::gpu::handoff::run_armed_guard
-o edccd8787febbab3 10 8009c9b0 core::panicking::panic_fmt
-o 84881892948ac145 10 8009c9d8 <voxide::screen::Screen>::resume
-o 073b077afcd08ab3 10 8009ca00 voxide::sfx::confirm
-o d454816d0be530c9 10 8009ca28 voxide::menus::clear_msg
-o 8379e4d4530fa2c4 10 8009ca50 <voxide::controls::Listed as voxide::controls::Ink>::frame
-o 8f9bdab36a375285 10 8009ca78 psx_rt::present::wait_idle_on::<psx_rt::present::Hardware> @psx_rt
-o 7b7e8d1568c55e55 9 8009caa0 psx_pad::nobody_answered::<psx_io::periph::ControllerPort> @psx_pad
-o 36b775db46daa6f0 8 8009cac4 voxide::menus::open_title
-o bf08e8100c572965 8 8009cae4 psx_mc::fs::dir::checksum
-o b9cc738de9825ea1 962 8009cb04 voxide::world::commit_mesh_inner
-o a8621f8da5d4e847 257 8009da0c voxide::world::build_y_cols
-o 09a4c390cdca0d39 280 8009de10 voxide::world::build_sky_top
-o c3dbcf1bd3aadbe6 17 8009e270 <psx_io::periph::ControllerPort as psx_io::controller_port::Transport>::cs_high_gap @psx_pad
-o 158064c58242623a 324 8009e2b4 voxide::world::publish_chunk
-o 1b0ae5edc9e27d2e 213 8009e7c4 voxide::world::scatter_ores
-o 043bba61874a8d04 178 8009eb18 voxide::world::rle::col_store
-o 223f05b1d716c5aa 166 8009ede0 voxide::world::begin_mesh_edit
-o 1fb74ae8bdf96451 47 8009f078 voxide::world::rle::rset
-o 2731f6e1d435cea7 486 8009f134 voxide::world::rle::blk_alloc
-o 41d01f7c18fbc972 127 8009f8cc <voxide::edits::Edits>::record
-o cfacba49aa747a79 54 8009fac8 <psx_io::cd::xa::Engine>::setup::<psx_io::periph::Cd> @psx_io
-o db3bd6f19b6af7c5 21 8009fba0 <psx_rt::scratchpad::ScratchpadStack<0, 1024>>::stack_entry::<usize, voxide::world::gen_tick::{closure#1}> @voxide
-o 3afcd58cbf971c28 45 8009fbf4 voxide::world::rle::col_pack
-o 5a02da52b7e4b776 75 8009fca8 voxide::world::rle::col_unpack
-o 78c88de278d48464 46 8009fdd4 <psx_io::cd::xa::Engine>::begin_read_at::<psx_io::periph::Cd> @psx_io
-o 8cf695c605017809 77 8009fe8c voxide::world::queue_mesh_edit
-o 2fda60265f2e7156 41 8009ffc0 voxide::world::build_sky_column
-o cdad3667f3340a22 72 800a0064 <voxide::edits::Edits>::find_chunk
-o 87ce760eeb09a843 71 800a0184 <voxide::edits::Edits>::find_edit
-o b77f9587b283a066 90 800a02a0 <psx_io::periph::Cd as psx_io::cd::xa::Drive>::set_target
-o 94c33972baa6064f 50 800a0408 <psx_io::cd::xa::Engine>::launch::<psx_io::periph::Cd> @psx_io
-o 0a2405a99b516c63 83 800a04d0 <voxide::edits::Edits>::add_chunk
-o 59eace63f991d05c 147 800a061c voxide::redstone::note
-o 92859ab2e9751071 33 800a0868 <psx_io::cd::xa::Engine>::start::<psx_io::periph::Cd> @psx_io
-o 475fba2b194a91f0 25 800a08ec psx_pad::command_byte_failed::<psx_io::periph::ControllerPort> @psx_pad
-o ac0a42cf25f61af9 49 800a0950 voxide::world::set_dirty
-o a633cea320d2aaab 247 800a0a14 __psx_rt_exception_handler
+o d0b7246ec2d9089c 1612 8009a58c voxide::crop_odds
+o 4e55d4e698c3a2d2 29 8009bebc voxide::inv::place_ones
+o ab21802f9af95461 29 8009bf30 voxide::inv::furnace_list
+o da1d569338dd05f6 29 8009bfa4 voxide::inv::furn_fits
+o 5912201c5946a1d9 29 8009c018 voxide::grid::take_all
+o a67d409ba7ad4d97 29 8009c08c psx_io::gpu::handoff::write_commands_slow
+o 0845c9a4ae4a47a1 29 8009c100 psx_rt::cache::spin_until_idle::<psx_rt::cache::HwBus> @psx_rt
+o 75abbc95ee7e6f8c 28 8009c174 psx_io::cd::finish_failed_polled_command
+o 6c243e6ca701a085 28 8009c1e4 voxide::shape::world_box
+o 678aad5699a45515 28 8009c254 voxide::menus::open
+o 52308c5c005fd4f3 27 8009c2c4 psx_core::fatal::fill
+o b7b999efec1dfe1e 27 8009c330 psx_io::gpu::settle_busy_gpu_channel
+o 9b0c3d7d60f470c0 26 8009c39c voxide::equip::swap_hands
+o 390916d7f90e5cd0 26 8009c404 voxide::menus::back
+o b67d450388eb4b8d 18 8009c46c psx_rt_fatal_fault
+o f700e1eda0c8fbf0 516 8009c4b4 voxide::world::arena_alloc
+o 7b0a8988b2d9bcbd 82 8009ccc4 <psx_gpu::prim::QuadTexturedMaterial>::with_material
+o 7cb831b0e2a638da 25 8009ce0c voxide::show_intro
+o 504afee48c862d51 25 8009ce70 voxide::inv::put_in_offhand
+o 810d7549ec0703d2 25 8009ced4 psx_io::gpu::write_commands_when_ready_slow
+o 76a12977423d9ee5 23 8009cf38 voxide::enter_dimension::{closure#0} @voxide
+o 4db0e06be8f75ec2 23 8009cf94 voxide::menus::reset_session
+o f5ed03268d4bfc75 22 8009cff0 voxide::save::legacy_armor
+o 835bf17ef532a527 21 8009d048 voxide::tex::icon_of
+o e514bd6296c0152e 21 8009d09c <psx_io::periph::Cd as psx_io::cd::xa::Drive>::begin_stop
+o 3c820e441c6f2cae 20 8009d0f0 psx_io::gpu::handoff::write_display_control_slow
+o 3c820e441c6f2cae 20 8009d140 psx_io::gpu::handoff::write_command_slow
+o fe14467a7c295701 17 8009d190 psx_io::cd::xa::set_mixer
+o 9f394916852c453a 17 8009d1d4 <psx_vram::TexturePage>::uv_word
+o df5ac83cfef1cca6 305 8009d218 voxide::block_light
+o f276c50bc153a0e6 16 8009d6dc psx_core::fnv::of_ram
+o 2e3833728c0c40d1 16 8009d71c psx_gpu::compat::draw_quad_textured_material
+o b58618e8325291c8 16 8009d75c __rustc::rust_begin_unwind
+o 7f32f61731d963cb 15 8009d79c psx_core::fatal::gp0
+o fabe50f7fc5586cf 15 8009d7d8 psx_io::gpu::handoff::display_control_guard_slow
+o b56e790eb87b7829 14 8009d814 voxide::save::put_i16
+o b56e790eb87b7829 14 8009d84c voxide::save::put_u16
+o deefb37daffabf0a 14 8009d884 <voxide::controls::Listed as voxide::controls::Ink>::pill
+o deefb37daffabf0a 14 8009d8bc <voxide::controls::Listed as voxide::controls::Ink>::text
+o deefb37daffabf0a 14 8009d8f4 <voxide::controls::Now as voxide::controls::Ink>::text
+o 1cbd34f45459bddc 11 8009d92c voxide::save::clear_containers
+o d589c0aab689e1b3 11 8009d958 voxide::menus::quit_after
+o e01572176ae0c921 11 8009d984 psx_io::gpu::handoff::run_armed_guard
+o edccd8787febbab3 10 8009d9b0 core::panicking::panic_fmt
+o 84881892948ac145 10 8009d9d8 <voxide::screen::Screen>::resume
+o 073b077afcd08ab3 10 8009da00 voxide::sfx::confirm
+o d454816d0be530c9 10 8009da28 voxide::menus::clear_msg
+o 8379e4d4530fa2c4 10 8009da50 <voxide::controls::Listed as voxide::controls::Ink>::frame
+o 8f9bdab36a375285 10 8009da78 psx_rt::present::wait_idle_on::<psx_rt::present::Hardware> @psx_rt
+o 7b7e8d1568c55e55 9 8009daa0 psx_pad::nobody_answered::<psx_io::periph::ControllerPort> @psx_pad
+o 36b775db46daa6f0 8 8009dac4 voxide::menus::open_title
+o bf08e8100c572965 8 8009dae4 psx_mc::fs::dir::checksum
+o b9cc738de9825ea1 962 8009db04 voxide::world::commit_mesh_inner
+o a8621f8da5d4e847 257 8009ea0c voxide::world::build_y_cols
+o 09a4c390cdca0d39 280 8009ee10 voxide::world::build_sky_top
+o c3dbcf1bd3aadbe6 17 8009f270 <psx_io::periph::ControllerPort as psx_io::controller_port::Transport>::cs_high_gap @psx_pad
+o 158064c58242623a 324 8009f2b4 voxide::world::publish_chunk
+o 1b0ae5edc9e27d2e 213 8009f7c4 voxide::world::scatter_ores
+o 043bba61874a8d04 178 8009fb18 voxide::world::rle::col_store
+o 223f05b1d716c5aa 166 8009fde0 voxide::world::begin_mesh_edit
+o 1fb74ae8bdf96451 47 800a0078 voxide::world::rle::rset
+o 2731f6e1d435cea7 486 800a0134 voxide::world::rle::blk_alloc
+o 41d01f7c18fbc972 127 800a08cc <voxide::edits::Edits>::record
+o cfacba49aa747a79 54 800a0ac8 <psx_io::cd::xa::Engine>::setup::<psx_io::periph::Cd> @psx_io
+o db3bd6f19b6af7c5 21 800a0ba0 <psx_rt::scratchpad::ScratchpadStack<0, 1024>>::stack_entry::<usize, voxide::world::gen_tick::{closure#1}> @voxide
+o 3afcd58cbf971c28 45 800a0bf4 voxide::world::rle::col_pack
+o 5a02da52b7e4b776 75 800a0ca8 voxide::world::rle::col_unpack
+o 78c88de278d48464 46 800a0dd4 <psx_io::cd::xa::Engine>::begin_read_at::<psx_io::periph::Cd> @psx_io
+o 8cf695c605017809 77 800a0e8c voxide::world::queue_mesh_edit
+o 2fda60265f2e7156 41 800a0fc0 voxide::world::build_sky_column
+o cdad3667f3340a22 72 800a1064 <voxide::edits::Edits>::find_chunk
+o 87ce760eeb09a843 71 800a1184 <voxide::edits::Edits>::find_edit
+o b77f9587b283a066 90 800a12a0 <psx_io::periph::Cd as psx_io::cd::xa::Drive>::set_target
+o 94c33972baa6064f 50 800a1408 <psx_io::cd::xa::Engine>::launch::<psx_io::periph::Cd> @psx_io
+o 0a2405a99b516c63 83 800a14d0 <voxide::edits::Edits>::add_chunk
+o 59eace63f991d05c 147 800a161c voxide::redstone::note
+o 92859ab2e9751071 33 800a1868 <psx_io::cd::xa::Engine>::start::<psx_io::periph::Cd> @psx_io
+o 475fba2b194a91f0 25 800a18ec psx_pad::command_byte_failed::<psx_io::periph::ControllerPort> @psx_pad
+o ac0a42cf25f61af9 49 800a1950 voxide::world::set_dirty
+o a633cea320d2aaab 247 800a1a14 __psx_rt_exception_handler
