@@ -243,13 +243,6 @@ pub fn input(
         }
         Kind::SaveSettings => {
             save_shared_settings(fb, font);
-            unsafe {
-                OPT_MSG = if SETTINGS_FORMAT_OK {
-                    "BLANK CARD: X AGAIN TO FORMAT"
-                } else {
-                    ""
-                };
-            }
             Out::None
         }
         Kind::SaveWorld => {

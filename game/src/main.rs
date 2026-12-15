@@ -949,6 +949,7 @@ static mut SETTINGS_SAVE_STATUS: &str = "";
 static mut SETTINGS_FORMAT_OK: bool = false;
 /// SETTINGS_SAVE_STATUS after a blank card was refused.
 const SETTINGS_BLANK_CARD: &str = "BLANK CARD";
+const CARD_CHANGED: &str = "CARD CHANGED - NOT SAVED";
 
 psx_telemetry::receipts! {
 /// Read-only settings receipt: magic, version, size, menu context, selected
@@ -1018,6 +1019,7 @@ fn msg_code(m: &str) -> u32 {
         "MEMORY CARD FULL" => 5,
         "CARD REMOVED - NOT SAVED" => 6,
         "SAVE FAILED - CHECK THE CARD" => 7,
+        CARD_CHANGED => 11,
         "LOADED" => 8,
         "NO SAVE ON THIS CARD" => 9,
         _ => 10,
@@ -1037,7 +1039,7 @@ fn publish_settings(context: u32, selected: usize, page: u32, world: Option<(&Pl
         state[3] = context;
         state[4] = selected as u32;
         state[5] = SETTINGS_DIRTY as u32;
-        state[6] = match SETTINGS_SAVE_STATUS { "SAVED" => 1, "FAILED" => 2, SETTINGS_BLANK_CARD => 3, _ => 0 };
+        state[6] = match SETTINGS_SAVE_STATUS { "SAVED" => 1, "FAILED" => 2, SETTINGS_BLANK_CARD => 3, "CANCELLED" => 4, _ => 0 };
         state[7] = SET_MOVE_DZ as u32;
         state[8] = 0; // was the controls-seen flag; no longer read or written
         state[9] = page;
@@ -4824,12 +4826,18 @@ fn save_shared_settings(fb: &mut screen::Screen, font: &FontAtlas) {
             SETTINGS_FORMAT_OK,
         );
         SETTINGS_FORMAT_OK = outcome == settings_menu::CardSave::BlankCard;
+        OPT_MSG = match outcome {
+            settings_menu::CardSave::BlankCard => "BLANK CARD: X AGAIN TO FORMAT",
+            settings_menu::CardSave::CardChanged => CARD_CHANGED,
+            _ => "",
+        };
         SETTINGS_SAVE_STATUS = match outcome {
             settings_menu::CardSave::Saved => {
                 SETTINGS_DIRTY = false;
                 "SAVED"
             }
             settings_menu::CardSave::BlankCard => SETTINGS_BLANK_CARD,
+            settings_menu::CardSave::CardChanged => "CANCELLED",
             settings_menu::CardSave::Failed => "FAILED",
         };
     }
@@ -5633,6 +5641,7 @@ fn save_step(pad: &mut ButtonState, previous: ButtonState) {
                 save::Outcome::Saved => "SAVED",
                 save::Outcome::NeedFormat => "BLANK CARD: SAVE AGAIN TO FORMAT",
                 save::Outcome::NoCard => "NO MEMORY CARD IN SLOT 1",
+                save::Outcome::CardChanged => CARD_CHANGED,
                 save::Outcome::Full => "MEMORY CARD FULL",
                 save::Outcome::Removed => "CARD REMOVED - NOT SAVED",
                 save::Outcome::Failed => "SAVE FAILED - CHECK THE CARD",

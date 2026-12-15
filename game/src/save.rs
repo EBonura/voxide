@@ -496,6 +496,7 @@ pub enum Outcome {
     Saved,
     /// The card has no directory: the next save, asked again, formats it.
     NeedFormat,
+    CardChanged,
     NoCard,
     Full,
     Removed,
@@ -548,6 +549,7 @@ pub fn pump() -> Option<Outcome> {
             }
             Err(McError::NoSpace) => fail(Outcome::Full),
             Err(McError::NotFormatted) => fail(Outcome::NeedFormat),
+            Err(McError::Exists) if unsafe { FORMAT_OK } => fail(Outcome::CardChanged),
             Err(_) => fail(Outcome::Failed),
         },
         Ok(Step::Done) => unsafe {

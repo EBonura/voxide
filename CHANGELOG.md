@@ -2,7 +2,7 @@
 
 ## 0.4.4 | Release candidate
 
-- If you insert a formatted card at a blank-card warning, confirming now cancels the save. Choose Save again to use the new card.
+- If you insert a formatted card at a blank-card warning, confirming cancels the save and shows “CARD CHANGED - NOT SAVED” in Settings and the Game Menu. Choose Save again to use the new card.
 - Holding Up or Down while confirming a world save no longer moves the cursor during saving or dismisses the blank-card warning.
 - Selecting an empty hotbar slot now clears the caption instead of showing “BLOCK 000”.
 - Cross and Start now close the title screen’s Controls and Credits pages without reopening them.

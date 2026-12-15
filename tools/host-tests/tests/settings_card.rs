@@ -38,7 +38,17 @@ fn confirming_blank_settings_after_swapping_cards_preserves_every_byte() {
         .zip(&before)
         .filter(|(a, b)| a != b)
         .count();
-    assert_eq!((outcome, changed), (CardSave::Failed, 0));
+    assert_eq!((outcome, changed), (CardSave::CardChanged, 0));
+    // The cancellation consumes the format prompt. A new request can save normally.
+    let mut retry = Card::new(RamCard::from_image(&before).unwrap());
+    assert_eq!(
+        save_to_card(&mut retry, FILE, TITLE, &profile(), false),
+        CardSave::Saved
+    );
+    assert_eq!(psx_settings::load(&mut retry, FILE).unwrap(), profile());
+    let mut bytes = [0u8; 64];
+    let len = retry.read(WORLD, &mut bytes).unwrap();
+    assert_eq!(&bytes[..len], b"other world");
 }
 
 fn staged_save(dev: &mut RamCard, confirmed: bool) -> psx_mc::Result<()> {
@@ -81,6 +91,12 @@ fn confirming_blank_world_after_swapping_cards_aborts_before_staging() {
         .filter(|(a, b)| a != b)
         .count();
     assert_eq!((outcome, changed), (Err(psx_mc::Error::Exists), 0));
+    staged_save(&mut dev, false).unwrap();
+    let mut card = Card::new(dev);
+    card.validate_filesystem().unwrap();
+    let mut bytes = [0u8; 64];
+    let len = card.read(FILE, &mut bytes).unwrap();
+    assert_eq!(&bytes[..len], b"other settings");
 }
 
 #[test]

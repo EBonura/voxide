@@ -4174,7 +4174,11 @@ o 4142dca802081600 223 80076c60 voxide::mc_slot
 o b8c017b8070eb1a5 33 80076fdc <voxide::screen::Screen>::new
 o 4512302d6f4cd916 26 80077060 voxide::grid::output
 o 561f420c4da57ab6 227 800770c8 voxide::emit_shape
-o 4736ac4bee6f443e 226 80077454 voxide::save::pump
+o 74b1d9c98c5224ee 47 80077454 voxide::chest_find
+o c26d5b088a827c70 49 80077510 voxide::save_step
+o 504169a996bd6a5b 44 800775d4 voxide::clear_world_entities
+o e1a34c596b2c8c67 44 80077684 voxide::world::near_rain
+o 03ffca3a16ad3d92 42 80077734 <psx_rt::cache::HwBus as psx_rt::cache::Bus>::dma_busy
 o dca7fadffb61df11 223 800777dc voxide::save::read_edits
 o dd08016a8b41a860 83 80077b58 voxide::emit_part
 o 038c1fec6a1be056 1245 80077ca4 voxide::world::rle::decode_cols::<true> @voxide
@@ -4397,18 +4401,13 @@ o 8bddc5cc203bb3e9 49 80099330 voxide::can_craft
 o 302d7047a7c39db3 48 800993f4 <psx_mc::Card<psx_mc::job::Staged<221>>>::write_dir @voxide
 o 1fb985231f8f3b65 19 800994b4 psx_rt::cache::flush_instruction_cache
 o e4efcc82ad7b429c 67 80099500 voxide::world::collect_neighbour_torches
-o 74b1d9c98c5224ee 47 8009960c voxide::chest_find
-o 8834a2128188469c 47 800996c8 voxide::inv::why_not
-o f2be58c93f4cd7a7 45 80099784 voxide::save_step
-o 504169a996bd6a5b 44 80099838 voxide::clear_world_entities
-o e1a34c596b2c8c67 44 800998e8 voxide::world::near_rain
-o e886934b905bc8e3 44 80099998 <psx_vram::VramRect>::new
-o 03ffca3a16ad3d92 42 80099a48 <psx_rt::cache::HwBus as psx_rt::cache::Bus>::dma_busy
-o d8b58a69725184ad 40 80099af0 voxide::music::enter_world
-o 3c79b75bafa2e9a5 40 80099b90 core::panicking::assert_failed_inner
-o 17046b35b489e151 38 80099c30 psx_rt::entry::settle_channel
-o 0474c5f3e7ace672 39 80099cc8 voxide::quit_to_title
-o 50b34412e2dc2369 8 80099d64 voxide::light_portal
+o 47abf2ac4e9e87f2 238 8009960c voxide::save::pump
+o e886934b905bc8e3 44 800999c4 <psx_vram::VramRect>::new
+o 0120aaa8c9b4c85c 39 80099a74 voxide::ui_alloc
+o d8b58a69725184ad 40 80099b10 voxide::music::enter_world
+o 3c79b75bafa2e9a5 40 80099bb0 core::panicking::assert_failed_inner
+o 17046b35b489e151 38 80099c50 psx_rt::entry::settle_channel
+o 0474c5f3e7ace672 39 80099ce8 voxide::quit_to_title
 o 8b155309dd429c58 101 80099d84 voxide::inv::inventory_open
 o 535936d39efefc16 39 80099f18 voxide::draw_brightness_now
 o 078c0f809535ce07 39 80099fb4 voxide::craft::craft_open

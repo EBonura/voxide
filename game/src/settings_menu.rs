@@ -21,6 +21,7 @@ pub enum CardSave {
     /// The card has no directory and was left untouched. Pressing SAVE
     /// SETTINGS again, which is the player's answer to the prompt, formats it.
     BlankCard,
+    CardChanged,
     Failed,
 }
 
@@ -56,6 +57,7 @@ pub fn save_to_card<B: Block, const ACTIONS: usize, const SCORES: usize>(
     match result {
         Ok(()) => CardSave::Saved,
         Err(CardError::Card(psx_mc::Error::NotFormatted)) => CardSave::BlankCard,
+        Err(CardError::Card(psx_mc::Error::Exists)) if format_ok => CardSave::CardChanged,
         Err(_) => CardSave::Failed,
     }
 }
