@@ -3198,6 +3198,8 @@ fn main() {
             }
         }
 
+        // PLAY GAME or LOAD WORLD may still be held after the title exits.
+        let mut confirm_held = previous.is_held(button::CROSS);
         loop {
             // Stop any SFX voice whose sample has ended. Ahead of everything that
             // might start one, so a sound keyed this frame is not cut by the
@@ -3274,6 +3276,7 @@ fn main() {
                 }
             }
 
+            let was_in_menu = menu != 0;
             // Bedrock PS layout: SQUARE toggles crafting, TRIANGLE the inventory.
             // Each opener only acts from the world or its own menu -- SQUARE means
             // "withdraw" inside the chest/furnace panels. Only the pause menu
@@ -3301,6 +3304,8 @@ fn main() {
                 }
             }
 
+            // Capture menu ownership before a confirmation can close it.
+            let world_pad = menu_tree::world_pad(pad, was_in_menu || menu != 0, &mut confirm_held);
             if menu != 0 {
                 let n = match menu {
                     1 => 0,        // the crafting strip navigates itself (craft.rs)
@@ -3487,7 +3492,7 @@ fn main() {
             if !paused && menu != MENU_DEAD {
                 // In a GUI the pad drives the GUI, not the player.
                 let (spad, sprev, sl, sr) = if menu == 0 && !sleep::active() {
-                    (pad, previous, lstick, rstick)
+                    (world_pad, previous, lstick, rstick)
                 } else {
                     (ButtonState::NONE, ButtonState::NONE, (0, 0), (0, 0))
                 };

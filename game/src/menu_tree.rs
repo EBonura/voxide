@@ -188,3 +188,20 @@ pub fn during_save(previous: psx_pad::ButtonState) -> psx_pad::ButtonState {
     use psx_pad::button;
     psx_pad::ButtonState::from_bits(previous.bits() & !(button::UP | button::DOWN))
 }
+
+/// A menu owns its Cross press through release. Suppressing only the edge
+/// would still trigger held jump, swimming or flight on the first world tick.
+#[inline(always)]
+pub fn world_pad(
+    pad: psx_pad::ButtonState,
+    menu_poll: bool,
+    confirm_held: &mut bool,
+) -> psx_pad::ButtonState {
+    use psx_pad::{button, ButtonState};
+    *confirm_held = (*confirm_held || menu_poll) && pad.is_held(button::CROSS);
+    if *confirm_held {
+        ButtonState::from_bits(pad.bits() & !button::CROSS)
+    } else {
+        pad
+    }
+}

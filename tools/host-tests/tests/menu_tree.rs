@@ -196,3 +196,40 @@ fn pages_fit_the_panel_and_the_rows_fit_their_buttons() {
         }
     }
 }
+
+#[test]
+fn title_and_resume_confirm_never_become_jump_or_ascend() {
+    use psx_pad::{button, ButtonState};
+    let moving = ButtonState::from_bits(button::UP | button::R1);
+    let cross = ButtonState::from_bits(moving.bits() | button::CROSS);
+    // Title seeds the latch from the first gameplay poll. Resume starts
+    // in a menu and returns to the world in the same controller poll.
+    for from_title in [true, false] {
+        let mut held = from_title;
+        let mut previous = if from_title { cross } else { moving };
+        for poll in 0..64 {
+            let sim = world_pad(cross, !from_title && poll == 0, &mut held);
+            assert_eq!(sim, moving, "only the confirmation should be masked");
+            assert!(!sim.pressed_since(previous, button::CROSS));
+            assert!(!sim.is_held(button::CROSS));
+            previous = cross;
+        }
+        assert_eq!(world_pad(moving, false, &mut held), moving);
+        let jump = world_pad(cross, false, &mut held);
+        assert!(jump.pressed_since(moving, button::CROSS));
+        assert_eq!(world_pad(cross, false, &mut held), cross);
+    }
+}
+
+#[test]
+fn releasing_confirm_in_a_menu_does_not_eat_the_next_jump() {
+    use psx_pad::{button, ButtonState};
+    let cross = ButtonState::from_bits(button::CROSS);
+    let mut held = false;
+    assert_eq!(world_pad(cross, true, &mut held), ButtonState::NONE);
+    assert_eq!(
+        world_pad(ButtonState::NONE, true, &mut held),
+        ButtonState::NONE
+    );
+    assert_eq!(world_pad(cross, false, &mut held), cross);
+}
