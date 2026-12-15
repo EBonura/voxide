@@ -24,6 +24,19 @@ pub enum CardSave {
     Failed,
 }
 
+/// Keep the rare confirmation path separate so both paths share the SDK's
+/// profile writer and card probe in the size-optimized guest.
+#[inline(never)]
+fn save_confirmed<B: Block, const ACTIONS: usize, const SCORES: usize>(
+    card: &mut Card<B>,
+    name: &str,
+    title: &str,
+    profile: &Profile<ACTIONS, SCORES>,
+) -> Result<(), CardError> {
+    prepare_card(card, true).map_err(CardError::Card)?;
+    psx_settings::save(card, name, title, profile)
+}
+
 /// Write the profile to the card. A blank card is refused and left alone
 /// until `format_ok`, so the first press asks and the second formats, the
 /// same two-step the world's SAVE TO CARD uses.
@@ -35,10 +48,12 @@ pub fn save_to_card<B: Block, const ACTIONS: usize, const SCORES: usize>(
     format_ok: bool,
 ) -> CardSave {
     // The ordinary settings save already probes for a blank card.
-    if format_ok && prepare_card(card, true).is_err() {
-        return CardSave::Failed;
-    }
-    match psx_settings::save(card, name, title, profile) {
+    let result = if format_ok {
+        save_confirmed(card, name, title, profile)
+    } else {
+        psx_settings::save(card, name, title, profile)
+    };
+    match result {
         Ok(()) => CardSave::Saved,
         Err(CardError::Card(psx_mc::Error::NotFormatted)) => CardSave::BlankCard,
         Err(_) => CardSave::Failed,

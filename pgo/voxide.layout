@@ -4324,7 +4324,9 @@ o bc702a8b366179bf 36 800918a0 psx_gpu::gpu::draw::<psx_gpu::prim::QuadFlat> @ps
 o df94135978fd045d 72 80091930 voxide::block_particle_color
 o 29e6c2e24535ca09 24 80091a50 <psx_io::cd::xa::Engine>::reach_end::<psx_io::periph::Cd> @psx_io
 o 9060b39eac6e2f41 286 80091ab0 voxide::spawn_particles
-o 4c990e0dd6cb2952 50 80091f28 voxide::inv::draw_halves
+o d589c0aab689e1b3 11 80091f28 voxide::menus::quit_after
+o d454816d0be530c9 10 80091f54 voxide::menus::clear_msg
+o ab6358eae077f5f4 29 80091f7c voxide::xp_total
 o 3448c4df2e6d39c4 111 80091ff0 voxide::break_ticks
 o 77dd4190d4e9571d 84 800921ac <psx_rt::present::Presenter>::begin_frame
 o 03012b143ac14a83 83 800922fc psx_core::fatal::paint
@@ -4457,17 +4459,15 @@ o deefb37daffabf0a 14 8009d884 <voxide::controls::Listed as voxide::controls::In
 o deefb37daffabf0a 14 8009d8bc <voxide::controls::Listed as voxide::controls::Ink>::text
 o deefb37daffabf0a 14 8009d8f4 <voxide::controls::Now as voxide::controls::Ink>::text
 o 1cbd34f45459bddc 11 8009d92c voxide::save::clear_containers
-o d589c0aab689e1b3 11 8009d958 voxide::menus::quit_after
-o e01572176ae0c921 11 8009d984 psx_io::gpu::handoff::run_armed_guard
-o edccd8787febbab3 10 8009d9b0 core::panicking::panic_fmt
-o 84881892948ac145 10 8009d9d8 <voxide::screen::Screen>::resume
-o 073b077afcd08ab3 10 8009da00 voxide::sfx::confirm
-o d454816d0be530c9 10 8009da28 voxide::menus::clear_msg
-o 8379e4d4530fa2c4 10 8009da50 <voxide::controls::Listed as voxide::controls::Ink>::frame
-o 8f9bdab36a375285 10 8009da78 psx_rt::present::wait_idle_on::<psx_rt::present::Hardware> @psx_rt
-o 7b7e8d1568c55e55 9 8009daa0 psx_pad::nobody_answered::<psx_io::periph::ControllerPort> @psx_pad
-o 36b775db46daa6f0 8 8009dac4 voxide::menus::open_title
-o bf08e8100c572965 8 8009dae4 psx_mc::fs::dir::checksum
+o e01572176ae0c921 11 8009d958 psx_io::gpu::handoff::run_armed_guard
+o edccd8787febbab3 10 8009d984 core::panicking::panic_fmt
+o 84881892948ac145 10 8009d9ac <voxide::screen::Screen>::resume
+o 073b077afcd08ab3 10 8009d9d4 voxide::sfx::confirm
+o 8379e4d4530fa2c4 10 8009d9fc <voxide::controls::Listed as voxide::controls::Ink>::frame
+o 8f9bdab36a375285 10 8009da24 psx_rt::present::wait_idle_on::<psx_rt::present::Hardware> @psx_rt
+o 7b7e8d1568c55e55 9 8009da4c psx_pad::nobody_answered::<psx_io::periph::ControllerPort> @psx_pad
+o 36b775db46daa6f0 8 8009da70 voxide::menus::open_title
+o 5da91cb6c9f27649 29 8009da90 voxide::tool_for
 o b9cc738de9825ea1 962 8009db04 voxide::world::commit_mesh_inner
 o a8621f8da5d4e847 257 8009ea0c voxide::world::build_y_cols
 o 09a4c390cdca0d39 280 8009ee10 voxide::world::build_sky_top
