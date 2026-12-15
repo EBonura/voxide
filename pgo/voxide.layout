@@ -3860,6 +3860,7 @@ w 128:52689 129:52689 130:52689 131:52689 132:52689 133:52689 134:52689 135:5268
 w 144:22619 145:22619 146:22619 147:22619 148:22619 149:22619 150:22619
 # placement: psoxide-pgo search, method conflict resume passes 1 top 2 offsets 5: 6 window replays, 2 moves kept, objective 1.0001 -> 0.9739
 # placement windows: train (weight 1)
+# Only the emit_near_face swap is retained. Keep emit_clipped_cell at its original cache offset.
 # Portability: substitute crop_odds for 588 words of cold filler including the platform-specific splash draw.
 # The next sections move by exactly 4096 bytes. All 215 profiled functions keep their cache offsets.
 s 80010430
@@ -3872,8 +3873,8 @@ o 64f67a3333995fc2 251 80012b8c voxide::world::blast_finish
 o 443c017547fb03c0 2 80012f78 __psx_rt_jump_on_stack
 o 82a269c48f2e64ec 160 80012f80 memcpy
 o 7a4fb47f771ea2dc 786 80013200 psx_settings::save::<psx_mc::hardware::HardwareCard, 5, 0> @voxide
-o a837ba8757d137ec 2800 80013e48 voxide::emit_clipped_cell
-o 9b4b83e791193e2c 32 80016a08 voxide::drop_of
+o 9b4b83e791193e2c 32 80013e48 voxide::drop_of
+o a837ba8757d137ec 2800 80013ec8 voxide::emit_clipped_cell
 o 66e232e4f28ef153 10 80016a88 __psx_rt_call_on_stack
 o 87e87ba4fa3a77be 617 80016ab0 voxide::emit_wire
 o aeb49e1a09ace95c 6 80017454 core::panicking::assert_failed::<usize, usize> @core
