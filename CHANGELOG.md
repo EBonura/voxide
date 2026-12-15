@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.4 | Release candidate
 
 - Moving the highlight and pressing Cross together now only moves the highlight. Press Cross again to save, load or quit.
 - Leaving a memory card format warning cancels the request. Returning to the row requires a fresh confirmation.

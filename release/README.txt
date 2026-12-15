@@ -1,5 +1,9 @@
-VoXide (PSX)  -  v0.4.3
+VoXide (PSX)  -  v0.4.4
 ======================
+
+In v0.4.4, moving the highlight and pressing Cross together only moves the
+highlight. Press Cross again to confirm. Leaving the format warning cancels
+the request. Invert Look Y and Tutorial now toggle once per press.
 
 A Minecraft-style survival sandbox for the PlayStation 1, written in Rust.
 This is an early playable build: world generation, mining, crafting and
