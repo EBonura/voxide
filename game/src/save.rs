@@ -9,6 +9,9 @@
 //! then every chest and furnace, then 8-byte edit-delta records. Version 1
 //! saves (one-byte counts, no containers or hotbar) still load.
 
+mod load_error;
+pub use load_error::LoadError;
+
 use crate::bstate;
 use crate::{
     Player, AIR, BLOCK_KINDS, CHEST, CHEST_D, CHEST_INV, CHEST_USED, CHEST_X, CHEST_Y, CHEST_Z,
@@ -248,13 +251,6 @@ fn put_u16(b: &mut [u8], o: usize, v: u16) {
 #[inline]
 fn put_i16(b: &mut [u8], o: usize, v: i16) {
     b[o..o + 2].copy_from_slice(&v.to_le_bytes());
-}
-
-/// Non-destructive card probe: true if a card answers on port 1 and its
-/// directory frame reads back clean (formatted or not). Replaces the old
-/// scratch-frame write test, which scribbled on block 0.
-pub fn selftest() -> bool {
-    card().is_formatted().is_ok()
 }
 
 /// What the card holds for the title screen's LOAD WORLD row.
@@ -647,9 +643,9 @@ fn readable_seq(len: usize) -> Option<u32> {
 /// Read one of the two names into BUF: its length and counter, if readable.
 #[inline(never)]
 #[optimize(size)] // card I/O dominates; keep the bytes
-fn read_slot(s: usize) -> Option<(usize, u32)> {
+fn read_slot(s: usize, failure: &mut LoadError) -> Option<(usize, u32)> {
     let buf = unsafe { &mut BUF[..] };
-    let len = card().read(NAMES[s], buf).ok()?.min(buf.len());
+    let len = failure.observe(card().read(NAMES[s], buf))?.min(buf.len());
     readable_seq(len).map(|q| (len, q))
 }
 
@@ -667,13 +663,13 @@ fn read_slot(s: usize) -> Option<(usize, u32)> {
 /// cannot say which dimension the player was in without guessing.
 #[inline(never)]
 #[optimize(size)] // card I/O dominates; keep the bytes
-pub fn load(p: &mut Player) -> Option<(u8, WorldMeta)> {
-    let b = read_slot(1);
-    let a = read_slot(0);
+pub fn load(p: &mut Player, failure: &mut LoadError) -> Option<(u8, WorldMeta)> {
+    let b = read_slot(1, failure);
+    let a = read_slot(0, failure);
     let (slot, len, seq) = match (a, b) {
-        (Some(a), Some(b)) if b.1 > a.1 => (1, read_slot(1)?.0, b.1),
+        (Some(a), Some(b)) if b.1 > a.1 => (1, read_slot(1, failure)?.0, b.1),
         (Some(a), _) => (0, a.0, a.1),
-        (None, Some(b)) => (1, read_slot(1)?.0, b.1),
+        (None, Some(b)) => (1, read_slot(1, failure)?.0, b.1),
         (None, None) => return None,
     };
     let buf = unsafe { &mut BUF[..] };

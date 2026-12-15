@@ -268,18 +268,15 @@ pub fn input(
             let Some((player, day)) = world else {
                 return Out::None;
             };
-            if load_game(player, day, fb, font) {
-                unsafe { OPT_MSG = "LOADED" };
-                Out::Loaded
-            } else {
-                unsafe {
-                    OPT_MSG = if save::selftest() {
-                        "NO SAVE ON THIS CARD"
-                    } else {
-                        "NO MEMORY CARD IN SLOT 1"
-                    };
+            match load_game(player, day, fb, font) {
+                Ok(()) => {
+                    unsafe { OPT_MSG = "LOADED" };
+                    Out::Loaded
                 }
-                Out::None
+                Err(error) => {
+                    unsafe { OPT_MSG = error.message() };
+                    Out::None
+                }
             }
         }
         // Set rows and the tutorial never come back from `step`.

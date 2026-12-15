@@ -1008,7 +1008,7 @@ fn title_load_code() -> u32 {
 psx_telemetry::receipts! {
 /// What the line under the menu says, as a number: none 0, saving 1, saved 2,
 /// blank card 3, no card 4, card full 5, card removed 6, save failed 7, loaded 8,
-/// no save on the card 9, anything else 10.
+/// no save on the card 9, other 10, changed card 11, unreadable save 12.
 fn msg_code(m: &str) -> u32 {
     match m {
         "" => 0,
@@ -1022,6 +1022,7 @@ fn msg_code(m: &str) -> u32 {
         CARD_CHANGED => 11,
         "LOADED" => 8,
         "NO SAVE ON THIS CARD" => 9,
+        "SAVE CANNOT BE READ" => 12,
         _ => 10,
     }
 }
@@ -3187,7 +3188,7 @@ fn main() {
         // player back to a title that says so, rather than into a new world.
         if unsafe { TITLE_LOAD } {
             unsafe { TITLE_LOAD = false };
-            if load_game(&mut player, &mut day, &mut fb, &font) {
+            if load_game(&mut player, &mut day, &mut fb, &font).is_ok() {
                 portal_dwell = PORTAL_IMMUNE;
                 previous = poll_pad().buttons;
             } else {
@@ -5664,7 +5665,7 @@ fn settle_gpu() {
 /// dimension it was saved in (a loading screen when that differs from this
 /// one), then its edits, raw-set with the touched chunks remeshed, then the
 /// streaming ring recentred on the player, who may have landed in a
-/// different chunk. False, with nothing changed, when there is no save.
+/// different chunk. An error leaves the game running.
 #[inline(never)]
 #[optimize(size)] // a load, not a gameplay frame: its bytes are worth more than its cycles
 fn load_game(
@@ -5672,10 +5673,11 @@ fn load_game(
     day: &mut u32,
     fb: &mut screen::Screen,
     font: &FontAtlas,
-) -> bool {
+) -> Result<(), save::LoadError> {
     settle_gpu();
-    let Some((dim, meta)) = save::load(player) else {
-        return false;
+    let mut failure = save::LoadError::Missing;
+    let Some((dim, meta)) = save::load(player, &mut failure) else {
+        return Err(failure);
     };
     let (bx, bz) = (world_to_block_x(player.x), world_to_block_z(player.z));
     // Always rebuild the ring on the save's seed: the loaded edit log is the
@@ -5725,7 +5727,7 @@ fn load_game(
     mob::settle_dragon(dim == world::DIM_VOID, player.x, player.z);
     player.vy = 0;
     player.fall_peak = player.y;
-    true
+    Ok(())
 }
 
 /// Switch the chunk ring to `dim` around (bx, bz) behind the loading bar,
