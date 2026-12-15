@@ -1,0 +1,74 @@
+name = "voxide-toggle-chord"
+title = "Right and Cross toggle Invert Look Y once"
+# Count complete pad polls so the two button bytes refer to one input.
+pad = "dualshock"
+max_ticks = 5000
+card_observe = true
+memcard = "fresh"
+[[step]]
+wait_until = { kind = "pixels", color = [140, 140, 140], color_tol = 4, region = { x = 100, y = 208, w = 125, h = 18 }, min_count = 500 }
+timeout = 1500
+[[step]]
+wait = 150
+[[step]]
+sync = "poll"
+press = ["up"]
+hold = 4
+wait = 12
+repeat = 2
+[[step]]
+sync = "poll"
+press = ["cross"]
+hold = 4
+wait = 16
+[[step]]
+sync = "poll"
+press = ["down"]
+hold = 4
+wait = 12
+repeat = 2
+[[step]]
+sync = "poll"
+press = ["cross"]
+hold = 4
+wait = 16
+[[step]]
+sync = "poll"
+press = ["down"]
+hold = 4
+wait = 12
+[[step]]
+checkpoint = "off"
+golden = false
+[[step.assert]]
+kind = "card_unchanged"
+[[step]]
+sync = "poll"
+press = ["right","cross"]
+hold = 4
+wait = 16
+[[step]]
+checkpoint = "toggle"
+golden = false
+[[step.assert]]
+kind = "card_unchanged"
+[[step.assert]]
+kind = "frame_diff"
+from = "off"
+region = { x = 248, y = 58, w = 30, h = 12 }
+min_changed = 0.05
+[[step]]
+sync = "poll"
+press = ["cross"]
+hold = 4
+wait = 16
+[[step]]
+checkpoint = "again"
+golden = false
+[[step.assert]]
+kind = "card_unchanged"
+[[step.assert]]
+kind = "frame_diff"
+from = "off"
+region = { x = 248, y = 58, w = 30, h = 12 }
+max_changed = 0.0
