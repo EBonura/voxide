@@ -154,7 +154,7 @@ The layout follows Minecraft Bedrock's PS4/PS5 defaults.
   controls card is on the CONTROLS row (and in the game menu). SETTINGS opens the same OPTIONS pages as the game menu, minus CHEATS
 
 Settings are never written on their own. Changes to the sticks, volume,
-brightness and screen position last until you power off, unless you choose SAVE
+brightness, screen position and the tutorial switch last until you power off, unless you choose SAVE
 SETTINGS on the OPTIONS page (SETTINGS on the main menu). That writes
 them to the memory card. On a blank card, the first SAVE SETTINGS asks and the
 second formats it.
