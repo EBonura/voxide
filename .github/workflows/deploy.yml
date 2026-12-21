@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check PSoXide project inputs
-        uses: EBonura/PSoXide/.github/actions/verify@7d452fc13b9ad1d9ac2c73ad0428c539a0c01edf
+        uses: EBonura/PSoXide/.github/actions/verify@7dc119e60bd04670544daa43206feeafc04dc9bc
         with:
           mode: package
       - name: Build the release from the checked-out source
@@ -88,11 +88,11 @@ jobs:
           retention-days: 30
 
       - name: Validate destination and optionally publish
-        uses: EBonura/PSoXide/.github/actions/itch-publish@9c9fc9bfd6f32e9fe63e372e3a3e43f0c7795588
+        uses: EBonura/PSoXide/.github/actions/itch-publish@7dc119e60bd04670544daa43206feeafc04dc9bc
         with:
           source-dir: release
           target: bonnie-studios/voxide:psx
           user-version: ${{ steps.package.outputs.version }}
-          publish: ${{ github.event_name == 'push' || inputs.publish }}
+          publish: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish) }}
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
