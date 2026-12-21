@@ -1,9 +1,8 @@
-VoXide (PSX)  -  v0.4.4
+VoXide (PSX)  -  v0.4.5
 ======================
 
-In v0.4.4, moving the highlight and pressing Cross together only moves the
-highlight. Press Cross again to confirm. Leaving the format warning cancels
-the request. Invert Look Y and Tutorial now toggle once per press.
+Build a shelter before nightfall. Hold R2 to collect wood, then press
+Square to turn it into planks and make a crafting table.
 
 A Minecraft-style survival sandbox for the PlayStation 1, written in Rust.
 This is an early playable build: world generation, mining, crafting and

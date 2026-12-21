@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.4.4 | Release candidate
+## 0.4.5 | 2026-12-21
+
+- Rebuilt the PS1 disc with PSoXide be8e3f736. No new gameplay features in this maintenance release.
+
+## 0.4.4
 
 - If you insert a formatted card at a blank-card warning, confirming cancels the save and shows “CARD CHANGED - NOT SAVED” in Settings and the Game Menu. Choose Save again to use the new card.
 - Holding Up or Down while confirming a world save no longer moves the cursor during saving or dismisses the blank-card warning.
