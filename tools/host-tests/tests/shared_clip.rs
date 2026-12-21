@@ -59,6 +59,8 @@ fn actual_adapter_preserves_vertices_attributes_and_order() {
         kernel.display()
     );
     let mut code = String::from("#![allow(dead_code)]\n");
+    // int32 resolves the SDK wide multiply through its crate root.
+    code += "use psx_math::Wide;\n";
     code += &format!(
         "#[path=\"{}\"] mod int32;\n",
         kernel.join("int32.rs").display()
