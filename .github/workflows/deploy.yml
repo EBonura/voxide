@@ -1,0 +1,98 @@
+name: Deploy to itch.io
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "release/*.bin"
+      - "release/*.cue"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish after validating the package
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-voxide-psx
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the reviewed release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # PGO maps the recorded source lines through the original Git blobs.
+          fetch-depth: 0
+
+      - name: Check PSoXide project inputs
+        uses: EBonura/PSoXide/.github/actions/verify@7dc119e60bd04670544daa43206feeafc04dc9bc
+        with:
+          mode: package
+      - name: Build the release from the checked-out source
+        env:
+          GAMES_DIR: ${{ runner.temp }}/ps1-games
+        run: |
+          rustup show
+          make psoxide
+          make host-tests
+          sha256sum --check assets/music/committed.sha256
+          make release
+          sha256sum release/voxide.bin release/voxide.cue
+
+      - name: Validate version and disc package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < VERSION)"
+          crate_version="$(awk -F'"' '/^version[[:space:]]*=/{print $2; exit}' game/Cargo.toml)"
+          [[ "${version}" == "${crate_version}" ]] || {
+            echo "VERSION ${version} does not match game/Cargo.toml ${crate_version}" >&2
+            exit 1
+          }
+          grep -Fq "v${version}" release/README.txt || {
+            echo "release/README.txt does not identify v${version}" >&2
+            exit 1
+          }
+          mapfile -t cues < <(find release -maxdepth 1 -type f -name '*.cue' -print)
+          [[ "${#cues[@]}" -eq 1 ]] || {
+            echo "release must contain exactly one CUE" >&2
+            exit 1
+          }
+          bin_name="$(awk -F'"' '/^FILE /{print $2; exit}' "${cues[0]}")"
+          [[ -n "${bin_name}" && -f "release/${bin_name}" ]] || {
+            echo "${cues[0]} references a missing BIN: ${bin_name}" >&2
+            exit 1
+          }
+          [[ "$(grep -c '^[[:space:]]*TRACK ' "${cues[0]}")" -eq 1 ]] || {
+            echo "VoXide release must contain exactly one data track" >&2
+            exit 1
+          }
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      - name: Retain the verified package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: voxide-psx-${{ steps.package.outputs.version }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Validate destination and optionally publish
+        uses: EBonura/PSoXide/.github/actions/itch-publish@7dc119e60bd04670544daa43206feeafc04dc9bc
+        with:
+          source-dir: release
+          target: bonnie-studios/voxide:psx
+          user-version: ${{ steps.package.outputs.version }}
+          publish: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish) }}
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
