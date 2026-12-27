@@ -71,6 +71,12 @@ pub(super) fn col_mesh_top(s: usize, col: usize) -> u8 {
     }
 }
 
+/// The first run (block, length; top down) of column `col` of resident slot `s`.
+#[inline(always)]
+pub(super) fn col_ptr(s: usize, col: usize) -> *const u8 {
+    unsafe { BLK.as_ptr().add(RBASE[s] as usize + COL_OFF[s][col] as usize) }
+}
+
 /// Block at chunk-local index `i` of resident slot `s`.
 #[inline(always)]
 pub(super) fn rget(s: usize, i: usize) -> u8 {
@@ -87,6 +93,95 @@ pub(super) fn rget(s: usize, i: usize) -> u8 {
             }
             p = p.add(2);
         }
+    }
+}
+
+/// The first of the `n` cells from `idx` on in chunk `s` that holds `a` or
+/// `b`, as an offset from `idx`; `n` when none does. The cells stay inside
+/// the chunk (idx + n <= CHUNK_VOL).
+#[inline(never)]
+pub(super) fn find_either(s: usize, idx: usize, n: usize, a: u8, b: u8) -> usize {
+    unsafe {
+        let base = BLK.as_ptr().add(RBASE[s] as usize);
+        let offs = COL_OFF[s].as_ptr();
+        let mut k = 0;
+        while k < n {
+            let i = idx + k;
+            let y = (i >> 8) as u32;
+            let mut p = base.add(*offs.add(i & (CWU * CWU - 1)) as usize);
+            let mut top = CHU as u32;
+            loop {
+                top -= *p.add(1) as u32;
+                if y >= top {
+                    break;
+                }
+                p = p.add(2);
+            }
+            let v = *p;
+            if v == a || v == b {
+                return k;
+            }
+            k += 1;
+        }
+        n
+    }
+}
+
+/// The chunk slot GRASS_LAYERS describes, or NO_GRASS_SLOT.
+static mut GRASS_SLOT: usize = NO_GRASS_SLOT;
+const NO_GRASS_SLOT: usize = NCHUNKS;
+/// Bit y set: layer y of GRASS_SLOT may hold a cell the grass sweep acts on,
+/// LEAVES or a DIRT cell under air or a cross plant. A clear bit is exact; a set
+/// one can be stale. 0 means nothing to visit.
+static mut GRASS_LAYERS: Mask64 = Mask64::EMPTY;
+
+/// Add column `col` of slot `s` to GRASS_LAYERS.
+fn grass_layers_add(s: usize, col: usize) {
+    unsafe {
+        let mut p = BLK
+            .as_ptr()
+            .add(RBASE[s] as usize + COL_OFF[s][col] as usize);
+        let mut top = CHU;
+        // Above the world's top is air.
+        let mut open = true;
+        while top > 0 {
+            let b = *p;
+            let lo = top - *p.add(1) as usize;
+            if b == LEAVES {
+                GRASS_LAYERS = GRASS_LAYERS.or(Mask64::range(lo, top));
+            } else if b == DIRT && open {
+                GRASS_LAYERS = GRASS_LAYERS.or(Mask64::range(top - 1, top));
+            }
+            open = b == AIR || super::is_cross_plant(b);
+            top = lo;
+            p = p.add(2);
+        }
+    }
+}
+
+/// Can layer `y` of loaded slot `s` hold a cell for the grass sweep? The first
+/// question about a slot walks its columns once; `col_store` and `pack_cols`
+/// keep the answer right while the sweep is in it.
+#[inline(always)]
+pub(super) fn grass_layer(s: usize, y: usize) -> bool {
+    unsafe {
+        if GRASS_SLOT != s {
+            grass_layers_build(s);
+        }
+        GRASS_LAYERS.test(y)
+    }
+}
+
+#[inline(never)]
+fn grass_layers_build(s: usize) {
+    unsafe {
+        GRASS_LAYERS = Mask64::EMPTY;
+        let mut col = 0;
+        while col < CWU * CWU {
+            grass_layers_add(s, col);
+            col += 1;
+        }
+        GRASS_SLOT = s;
     }
 }
 
@@ -197,6 +292,9 @@ fn col_store(s: usize, col: usize, c: &[u8; CHU]) {
         while k < n {
             BLK[base + k] = enc[k];
             k += 1;
+        }
+        if s == GRASS_SLOT {
+            grass_layers_add(s, col);
         }
     }
 }
@@ -372,6 +470,9 @@ fn gen_bounds() -> usize {
 /// allocates its region; returns false if that failed.
 pub(super) fn pack_cols(s: usize, c0: usize, c1: usize) -> bool {
     unsafe {
+        if s == GRASS_SLOT {
+            GRASS_SLOT = NO_GRASS_SLOT;
+        }
         if c0 == 0 {
             let runs = gen_bounds();
             if !blk_alloc(s, 2 * runs + SLACK, false) {

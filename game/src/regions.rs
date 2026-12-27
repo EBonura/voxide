@@ -98,8 +98,11 @@ pub fn chunk_shown(cx: i32, cz: i32) -> bool {
 /// The same for one block column.
 #[optimize(size)]
 pub fn column_shown(x: i32, z: i32) -> bool {
+    if !split() {
+        return true;
+    }
     let (ox, oz) = origin();
-    !split() || ((ox..ox + 2 * HALF).contains(&x) && (oz..oz + 2 * HALF).contains(&z))
+    (ox..ox + 2 * HALF).contains(&x) && (oz..oz + 2 * HALF).contains(&z)
 }
 
 /// May the block column (x, z) be edited from here?

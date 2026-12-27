@@ -763,30 +763,30 @@ pub fn emitter_tier_at(bx: i32, bz: i32, fx: i32, fy: i32, fz: i32) -> u16 {
             return 0;
         }
         let n = (CHUNK_SRC_N[s] as usize).min(MAX_SOURCES);
-        let (ox, oz) = (cx * CW, cz * CW);
-        let mut best = 0u16;
+        // The nearest source decides the tier.
+        let (lx, lz) = (fx - cx * CW, fz - cz * CW);
+        let mut near = i32::MAX;
         let mut i = 0;
         while i < n {
-            let v = CHUNK_SRC[s][i];
-            let sx = ox + (v & 15) as i32;
-            let sy = ((v >> 4) & 63) as i32;
-            let sz = oz + ((v >> 10) & 15) as i32;
-            let d = (fx - sx).abs() + (fy - sy).abs() + (fz - sz).abs();
-            let tier = if d <= light::BRIGHT_REACH[0] {
-                3u16
-            } else if d <= light::BRIGHT_REACH[1] {
-                2u16
-            } else if d <= light::BRIGHT_REACH[2] {
-                1u16
-            } else {
-                0u16
-            };
-            if tier > best {
-                best = tier;
+            let v = CHUNK_SRC[s][i] as i32;
+            let d = (fy - ((v >> 4) & 63)).abs();
+            if d < near {
+                let d = d + (lx - (v & 15)).abs() + (lz - ((v >> 10) & 15)).abs();
+                if d < near {
+                    near = d;
+                }
             }
             i += 1;
         }
-        best
+        if near <= light::BRIGHT_REACH[0] {
+            3
+        } else if near <= light::BRIGHT_REACH[1] {
+            2
+        } else if near <= light::BRIGHT_REACH[2] {
+            1
+        } else {
+            0
+        }
     }
 }
 
@@ -2368,78 +2368,132 @@ fn has_wood_nearby(wx: i32, wy: i32, wz: i32) -> bool {
     false
 }
 
+/// Grass, snow and leaf decay: GRASS_CELLS_PER_TICK cells a tick, in sweep
+/// order. A layer with nothing to act on is skipped whole (rle::grass_layer);
+/// in the others rle::find_either finds the candidates (DIRT or LEAVES), and
+/// each goes through `grass_cell` in the same order and with the same random
+/// draws as a cell-by-cell loop. Buried dirt draws nothing and changes nothing.
 #[inline(never)]
-#[optimize(size)]
 pub fn grass_tick() {
     unsafe {
-        let mut done = 0u32;
-        while done < GRASS_CELLS_PER_TICK {
-            let pos = GRASS_CURSOR;
-            GRASS_CURSOR = if pos + 1 >= GRASS_SWEEP { 0 } else { pos + 1 };
-            done += 1;
-            let s = pos as usize / CHUNK_VOL;
-            let idx = pos as usize % CHUNK_VOL;
-            if !CHUNKS[s].loaded {
-                continue;
-            }
-            let cur = rget(s, idx);
-            if cur != DIRT && cur != LEAVES {
-                continue;
-            }
-            let lx = (idx & 15) as i32;
-            let lz = ((idx >> 4) & 15) as i32;
-            let ly = (idx >> 8) as i32;
-            let wx = CHUNKS[s].cx * CW + lx;
-            let wz = CHUNKS[s].cz * CW + lz;
-            if cur == LEAVES {
-                // Leaves far from any trunk slowly decay once their tree is gone.
-                // Never decide that from an unloaded chunk edge: its trunk is
-                // there, just not resident, and decaying those leaves used to
-                // fill the edit store with AIR edits as chunks streamed by.
-                if crate::world_rand() % 20 == 0
-                    && column_loaded(wx - 2, wz - 2)
-                    && column_loaded(wx + 2, wz - 2)
-                    && column_loaded(wx - 2, wz + 2)
-                    && column_loaded(wx + 2, wz + 2)
-                    && !has_wood_nearby(wx, ly, wz)
-                {
-                    if crate::record_edit(wx, ly, wz, AIR) {
-                        set(wx, ly, wz, AIR);
-                        // Decorating leaves drop a sapling 1 in 20 when they
-                        // decay, like manually broken leaves (minecraft.wiki/w/Leaves).
-                        if crate::world_rand() % 20 == 0 {
-                            crate::give_drop(
-                                wx * crate::BLOCK + crate::BLOCK / 2,
-                                ly * crate::BLOCK + crate::BLOCK / 4,
-                                wz * crate::BLOCK + crate::BLOCK / 2,
-                                crate::SAPLING,
-                                crate::world_rand(),
-                            );
-                        }
-                    }
-                }
-                continue;
-            }
-            // Open ground only: buried dirt under solid blocks should not creep
-            // through the terrain, but shade under leaves/overhangs is fine.
-            let above = get(wx, ly + 1, wz);
-            if above != AIR && !is_cross_plant(above) {
-                continue;
-            }
-            let to = if has_neighbour(wx, ly, wz, GRASS) {
-                GRASS
-            } else if has_neighbour(wx, ly, wz, SNOW) {
-                SNOW
+        let mut left = GRASS_CELLS_PER_TICK as usize;
+        while left > 0 {
+            let pos = GRASS_CURSOR as usize;
+            let s = pos / CHUNK_VOL;
+            let idx = pos % CHUNK_VOL;
+            // One layer at a time. GRASS_SWEEP is whole layers, so a layer's
+            // end never passes the wrap.
+            let rest = CWU * CWU - idx % (CWU * CWU);
+            let n = if left < rest { left } else { rest };
+            let k = if CHUNKS[s].loaded && rle::grass_layer(s, idx / (CWU * CWU)) {
+                rle::find_either(s, idx, n, DIRT, LEAVES)
             } else {
-                AIR
+                n
             };
-            if to != AIR && crate::world_rand() % 20 < 5 {
-                if crate::record_edit(wx, ly, wz, to) {
-                    set(wx, ly, wz, to);
-                }
+            let step = if k < n { k + 1 } else { n };
+            let next = (pos + step) as u32;
+            GRASS_CURSOR = if next >= GRASS_SWEEP { 0 } else { next };
+            left -= step;
+            if k < n {
+                grass_cell(s, idx + k);
             }
         }
     }
+}
+
+/// One DIRT or LEAVES cell of `grass_tick`.
+#[inline(never)]
+#[optimize(size)]
+fn grass_cell(s: usize, idx: usize) {
+    unsafe {
+        let cur = rget(s, idx);
+        let lx = (idx & 15) as i32;
+        let lz = ((idx >> 4) & 15) as i32;
+        let ly = (idx >> 8) as i32;
+        let wx = CHUNKS[s].cx * CW + lx;
+        let wz = CHUNKS[s].cz * CW + lz;
+        if cur == LEAVES {
+            // Leaves far from any trunk slowly decay once their tree is gone.
+            // Never decide that from an unloaded chunk edge: its trunk is
+            // there, just not resident, and decaying those leaves used to
+            // fill the edit store with AIR edits as chunks streamed by.
+            if crate::world_rand() % 20 == 0
+                && column_loaded(wx - 2, wz - 2)
+                && column_loaded(wx + 2, wz - 2)
+                && column_loaded(wx - 2, wz + 2)
+                && column_loaded(wx + 2, wz + 2)
+                && !has_wood_nearby(wx, ly, wz)
+            {
+                if crate::record_edit(wx, ly, wz, AIR) {
+                    set(wx, ly, wz, AIR);
+                    // Decorating leaves drop a sapling 1 in 20 when they
+                    // decay, like manually broken leaves (minecraft.wiki/w/Leaves).
+                    if crate::world_rand() % 20 == 0 {
+                        crate::give_drop(
+                            wx * crate::BLOCK + crate::BLOCK / 2,
+                            ly * crate::BLOCK + crate::BLOCK / 4,
+                            wz * crate::BLOCK + crate::BLOCK / 2,
+                            crate::SAPLING,
+                            crate::world_rand(),
+                        );
+                    }
+                }
+            }
+            return;
+        }
+        // Open ground only: buried dirt under solid blocks should not creep
+        // through the terrain, but shade under leaves/overhangs is fine.
+        let above = get(wx, ly + 1, wz);
+        if above != AIR && !is_cross_plant(above) {
+            return;
+        }
+        let to = if has_neighbour(wx, ly, wz, GRASS) {
+            GRASS
+        } else if has_neighbour(wx, ly, wz, SNOW) {
+            SNOW
+        } else {
+            AIR
+        };
+        if to != AIR && crate::world_rand() % 20 < 5 {
+            if crate::record_edit(wx, ly, wz, to) {
+                set(wx, ly, wz, to);
+            }
+        }
+    }
+}
+
+/// Is `hit` true for any block but AIR among the cells `y0..=y1` of one column?
+/// It gets each block with its height, top down, off one walk of the column's
+/// runs; cells `get` answers AIR for (outside 0..64, chunk not loaded) are AIR.
+#[inline(always)]
+pub fn column_any(wx: i32, wz: i32, y0: i32, y1: i32, mut hit: impl FnMut(u8, i32) -> bool) -> bool {
+    let (cx, cz) = (wx >> 4, wz >> 4);
+    let s = slot(cx, cz);
+    if !unsafe { CHUNKS[s].loaded && CHUNKS[s].cx == cx && CHUNKS[s].cz == cz } {
+        return false;
+    }
+    let col = (wz & 15) as usize * CWU + (wx & 15) as usize;
+    let mut p = rle::col_ptr(s, col);
+    let floor = if y0 > 0 { y0 } else { 0 };
+    let mut top = CH;
+    while top > floor {
+        // SAFETY: a resident column's runs add up to CH, so `top` reaches 0
+        // before the walk leaves them.
+        let (b, lo) = unsafe { (*p, top - *p.add(1) as i32) };
+        if b != AIR && lo <= y1 {
+            let mut y = if y1 < top - 1 { y1 } else { top - 1 };
+            let end = if lo > floor { lo } else { floor };
+            while y >= end {
+                if hit(b, y) {
+                    return true;
+                }
+                y -= 1;
+            }
+        }
+        top = lo;
+        p = unsafe { p.add(2) };
+    }
+    false
 }
 
 /// `get` for the cells `wy0..wy0 + out.len()` of one column, walking the
