@@ -397,9 +397,10 @@ wait_until = { kind = "ram", sym = "VOXIDE_GATE_STATE", offset = 36, op = "ne", 
 timeout = 300
 
 [[step]]
+# Polls go by faster at a higher frame rate; the light takes the same time.
 label = "let the chunk remesh"
 sync = "poll"
-wait = 300
+wait = 600
 
 [[step]]
 label = "back off to the same spot"
