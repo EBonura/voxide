@@ -1561,7 +1561,7 @@ fn plan_demo(card: &mut Card<Staged<'_, JOB_FRAMES>>) -> psx_mc::Result<()> {
     }
     let icon = crate::card_icon::grass_block();
     let name = demo_name(slot);
-    crate::card_icon::write_in_place_with_icon(card, demo_name_str(&name), DEMO_TITLE, buf, &icon)?;
+    crate::card_icon::write_with_icon(card, demo_name_str(&name), DEMO_TITLE, buf, &icon)?;
     unsafe { DEMO_SLOT = slot };
     Ok(())
 }
