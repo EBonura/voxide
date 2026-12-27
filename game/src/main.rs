@@ -11909,41 +11909,35 @@ impl<const P: usize> AttributedClipPlane<ClipVert> for CellPlane<P> {
 }
 
 /// One plane of `emit_clipped_cell`: scan, and clip only when the polygon
-/// straddles the plane. Returns the new vertex count, 0 when nothing is left.
+/// straddles the plane, which `straddles` says is already known. Returns the
+/// new vertex count, 0 when nothing is left.
 #[inline(always)]
 fn clip_cell_plane_c<'s, const P: usize>(
     a: &mut &'s mut [ClipVert; CLIP_VERT_CAP],
     b: &mut &'s mut [ClipVert; CLIP_VERT_CAP],
     n: usize,
+    straddles: bool,
 ) -> usize {
-    let mut any_inside = false;
-    let mut any_outside = false;
-    let mut scan = 0usize;
-    while scan < n {
-        // SAFETY: scan < n <= CLIP_VERT_CAP.
-        if clip_distance_c::<P>(unsafe { a.get_unchecked(scan) }) >= 0 {
-            any_inside = true;
-        } else {
-            any_outside = true;
+    if !straddles {
+        let mut any_inside = false;
+        let mut any_outside = false;
+        let mut scan = 0usize;
+        while scan < n {
+            // SAFETY: scan < n <= CLIP_VERT_CAP.
+            if clip_distance_c::<P>(unsafe { a.get_unchecked(scan) }) >= 0 {
+                any_inside = true;
+            } else {
+                any_outside = true;
+            }
+            scan += 1;
         }
-        scan += 1;
+        if !any_inside {
+            return 0;
+        }
+        if !any_outside {
+            return n;
+        }
     }
-    if !any_inside {
-        return 0;
-    }
-    if !any_outside {
-        return n;
-    }
-    cut_cell_plane_c::<P>(a, b, n)
-}
-
-/// `clip_cell_plane_c` for a polygon known to straddle the plane.
-#[inline(always)]
-fn cut_cell_plane_c<'s, const P: usize>(
-    a: &mut &'s mut [ClipVert; CLIP_VERT_CAP],
-    b: &mut &'s mut [ClipVert; CLIP_VERT_CAP],
-    n: usize,
-) -> usize {
     let out = clip_polygon_plane_c::<P>(a, n, b);
     if out < 3 {
         return 0;
@@ -12265,14 +12259,12 @@ fn emit_clipped_cell(
     let mut whole = true;
     macro_rules! plane {
         ($p:literal) => {
-            if !whole {
-                n = clip_cell_plane_c::<$p>(&mut a, &mut b, n);
-            } else if within & (1 << $p) == 0 {
-                n = cut_cell_plane_c::<$p>(&mut a, &mut b, n);
+            if !whole || within & (1 << $p) == 0 {
+                n = clip_cell_plane_c::<$p>(&mut a, &mut b, n, whole);
                 whole = false;
-            }
-            if n == 0 {
-                return;
+                if n == 0 {
+                    return;
+                }
             }
         };
     }
