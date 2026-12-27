@@ -6,6 +6,9 @@ pad = "dualshock"
 memcard = "fresh"
 max_ticks = 12000
 
+# The restored inventory. A stack is taken from the BLOCKS tab, put back with
+# CIRCLE, taken again and laid on the hotbar. After each close a CROSS must take
+# nothing.
 [[step]]
 wait_until = { kind = "ram", sym = "VOXIDE_SETTINGS_STATE", offset = 12, op = "eq", value = 1 }
 timeout = 1800
@@ -18,70 +21,147 @@ wait = 80
 [[step]]
 press = ["cross"]
 hold = 4
-wait = 80
+wait = 40
 [[step]]
 press = ["down"]
 hold = 4
-wait = 12
-repeat = 6
+wait = 14
+repeat = 3
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+[[step]]
+press = ["down"]
+hold = 4
+wait = 14
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+[[step]]
+press = ["down"]
+hold = 4
+wait = 14
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+[[step]]
+press = ["down"]
+hold = 4
+wait = 14
 [[step]]
 press = ["cross"]
 hold = 4
 wait = 800
 [[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+wait_until = { kind = "ram", sym = "STOCK", offset = 0, op = "ne", value = 0 }
+timeout = 60
+[[step]]
 press = ["triangle"]
 hold = 4
 wait = 40
 [[step]]
-checkpoint = "storage"
-golden = false
-[[step]]
-press = ["down"]
-hold = 4
-wait = 12
-repeat = 3
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 20
-[[step]]
-press = ["right"]
-hold = 4
-wait = 12
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 20
-[[step]]
-checkpoint = "swap"
+checkpoint = "player"
 golden = false
 [[step]]
 press = ["r1"]
 hold = 4
 wait = 20
 [[step]]
-press = ["right"]
-hold = 4
-wait = 12
-repeat = 4
+checkpoint = "blocks"
+golden = false
 [[step]]
 press = ["cross"]
 hold = 4
 wait = 20
 [[step]]
-checkpoint = "offhand"
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "ne", value = 0 }
+timeout = 60
+[[step]]
+checkpoint = "hand"
 golden = false
 [[step]]
 press = ["circle"]
 hold = 4
 wait = 20
 [[step]]
-checkpoint = "world-offhand"
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "ne", value = 0 }
+timeout = 60
+[[step]]
+press = ["down"]
+hold = 4
+wait = 14
+repeat = 4
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+repeat = 6
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+wait_until = { kind = "ram", sym = "STOCK", offset = 24, op = "ne", value = 0 }
+timeout = 60
+[[step]]
+checkpoint = "laid"
 golden = false
+[[step]]
+press = ["circle"]
+hold = 4
+wait = 20
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 40
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+press = ["triangle"]
+hold = 4
+wait = 40
+[[step]]
+press = ["r1"]
+hold = 4
+wait = 20
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "ne", value = 0 }
+timeout = 60
 [[step]]
 press = ["start"]
 hold = 4
-wait = 30
+wait = 40
 [[step]]
-checkpoint = "pause"
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 40
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+checkpoint = "closed"
 golden = false

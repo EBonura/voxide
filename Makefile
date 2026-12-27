@@ -191,6 +191,15 @@ gate-symbols: psoxide
 	@mkdir -p "$(ROOT)/build"
 	$(PSOXIDE_SIZE) block "$(GATE_EXE)" VOXG:3:92:VOXIDE_GATE_STATE VSET:3:84:VOXIDE_SETTINGS_STATE \
 		VMUS:1:64:VOXIDE_MUSIC_STATE > "$(GATE_SYMBOLS)"
+	@# The pack and the stack in hand, for the slot journeys. Read from the map of
+	@# this very exe (the one that agrees with the blocks above): nothing on the disc.
+	@awk 'NR==FNR { want[$$2]=substr($$1,3); n++; next } \
+		FNR==1 { hit=0; carry=""; stock="" } \
+		{ s=$$NF; sub(/.*::/,"",s); if (NF==5 && (s in want) && $$1==want[s]) hit++ } \
+		$$5=="voxide::inv::CARRY" { carry=$$1 } $$5=="voxide::STOCK" { stock=$$1 } \
+		hit>=n && carry!="" && stock!="" { print "0x" carry " INV_CARRY"; print "0x" stock " STOCK"; ok=1; exit } \
+		END { if (!ok) { print "gate-symbols: no map agrees with this exe" > "/dev/stderr"; exit 1 } }' \
+		"$(GATE_SYMBOLS)" $$(ls -t "$(dir $(GATE_EXE))../psoxide-pgo-maps"/*.map) >> "$(GATE_SYMBOLS)"
 
 gate-disc:
 	@$(MAKE) --no-print-directory compile PGO_VARIANT="$(GATE_PGO_VARIANT)" FEATURES="$(strip $(FEATURES) receipts)"

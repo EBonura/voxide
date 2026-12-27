@@ -6,6 +6,9 @@ pad = "dualshock"
 memcard = "fresh"
 max_ticks = 16000
 
+# The restored furnace screen. Cobblestone goes from the pack into the furnace
+# and is then taken out of its IN slot again, which only the furnace screen can
+# do. After each close a CROSS must take nothing.
 [[step]]
 wait_until = { kind = "ram", sym = "VOXIDE_SETTINGS_STATE", offset = 12, op = "eq", value = 1 }
 timeout = 1800
@@ -18,107 +21,187 @@ wait = 80
 [[step]]
 press = ["cross"]
 hold = 4
-wait = 80
+wait = 40
 [[step]]
 press = ["down"]
 hold = 4
-wait = 12
-repeat = 6
+wait = 14
+repeat = 3
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+[[step]]
+press = ["down"]
+hold = 4
+wait = 14
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+[[step]]
+press = ["down"]
+hold = 4
+wait = 14
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+[[step]]
+press = ["down"]
+hold = 4
+wait = 14
 [[step]]
 press = ["cross"]
 hold = 4
 wait = 800
 [[step]]
-press = ["start"]
-hold = 4
-wait = 30
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
 [[step]]
-press = ["down"]
-hold = 4
-wait = 12
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 30
-[[step]]
-press = ["down"]
-hold = 4
-wait = 12
-repeat = 3
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 30
-[[step]]
-press = ["down"]
-hold = 4
-wait = 12
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 30
-[[step]]
-press = ["down"]
-hold = 4
-wait = 12
-repeat = 4
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 30
-[[step]]
-press = ["circle"]
-hold = 4
-wait = 30
-repeat = 4
+wait_until = { kind = "ram", sym = "STOCK", offset = 0, op = "ne", value = 0 }
+timeout = 60
 [[step]]
 press = ["triangle"]
 hold = 4
 wait = 40
 [[step]]
+press = ["r1"]
+hold = 4
+wait = 20
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+repeat = 3
+[[step]]
+press = ["triangle"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "STOCK", offset = 20, op = "ne", value = 0 }
+timeout = 60
+[[step]]
 press = ["down"]
 hold = 4
-wait = 12
+wait = 14
 repeat = 2
 [[step]]
-press = ["cross"]
+press = ["right"]
+hold = 4
+wait = 14
+repeat = 5
+[[step]]
+press = ["triangle"]
 hold = 4
 wait = 20
 [[step]]
-press = ["down"]
-hold = 4
-wait = 12
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 20
-[[step]]
-press = ["up"]
-hold = 4
-wait = 12
-[[step]]
-press = ["cross"]
-hold = 4
-wait = 20
+wait_until = { kind = "ram", sym = "STOCK", offset = 24, op = "ne", value = 0 }
+timeout = 60
 [[step]]
 press = ["circle"]
 hold = 4
 wait = 20
 [[step]]
+press = ["r1"]
+hold = 4
+wait = 20
+repeat = 6
+[[step]]
 rstick = [128, 255]
-hold = 40
+hold = 20
 wait = 20
 [[step]]
 press = ["l2"]
 hold = 4
-wait = 30
+wait = 40
 [[step]]
 checkpoint = "furnace-placed"
 golden = false
 [[step]]
 press = ["l2"]
 hold = 4
-wait = 30
+wait = 60
 [[step]]
 checkpoint = "furnace-ui"
+golden = false
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "STOCK", offset = 20, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "ne", value = 0 }
+timeout = 60
+[[step]]
+press = ["circle"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+wait_until = { kind = "ram", sym = "STOCK", offset = 20, op = "ne", value = 0 }
+timeout = 60
+[[step]]
+press = ["triangle"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "STOCK", offset = 20, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+checkpoint = "in-furnace"
+golden = false
+[[step]]
+press = ["circle"]
+hold = 4
+wait = 20
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 40
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+press = ["l2"]
+hold = 4
+wait = 60
+[[step]]
+press = ["right"]
+hold = 4
+wait = 14
+repeat = 7
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 20
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "ne", value = 0 }
+timeout = 60
+[[step]]
+checkpoint = "from-furnace"
+golden = false
+[[step]]
+press = ["start"]
+hold = 4
+wait = 40
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+press = ["cross"]
+hold = 4
+wait = 40
+[[step]]
+wait_until = { kind = "ram", sym = "INV_CARRY", offset = 0, op = "eq", value = 0 }
+timeout = 60
+[[step]]
+checkpoint = "furnace-closed"
 golden = false
