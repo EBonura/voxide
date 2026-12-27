@@ -1871,7 +1871,10 @@ pub fn edit_blocked(x: i32, y: i32, z: i32) -> bool {
 
 /// `edit_blocked` turned around, with the toast: may the player edit this cell?
 fn edit_ok(x: i32, y: i32, z: i32) -> bool {
-    if edit_blocked(x, y, z) {
+    if y >= world::CH {
+        sfx::blip();
+        false
+    } else if edit_blocked(x, y, z) {
         edit_full_toast();
         false
     } else {

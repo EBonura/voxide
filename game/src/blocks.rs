@@ -187,6 +187,10 @@ pub fn place_item(player: &Player, pick: &Pick) -> Option<(i32, i32, i32)> {
             return None;
         }
     }
+    // Nothing is stored above the top of the world, so keep the item.
+    if py >= world::CH || second.map_or(false, |(_, y, _, _)| y >= world::CH) {
+        return None;
+    }
     // A full store takes no new edits (an edit it could not keep would be lost
     // the first time the chunk streams out).
     if crate::edit_blocked(px, py, pz)
