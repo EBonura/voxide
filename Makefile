@@ -150,7 +150,7 @@ pack:
 		--world-pack-extra-dir "$(ROOT)/assets/sfx/pak" \
 		$(foreach demo,$(sort $(wildcard $(ROOT)/assets/demos/DEMO*.VXD)),--file "$(demo)") \
 		$(foreach lay,$(sort $(wildcard $(ROOT)/assets/layouts/LAYOUT*.DAT)),--file "$(lay)") \
-		$(foreach xa,$(sort $(wildcard $(ROOT)/assets/music/MUSIC*.XA) $(wildcard $(ROOT)/assets/intro/*.XA)),--xa-file "$(xa)")
+		$(foreach xa,$(sort $(wildcard $(ROOT)/assets/music/MUSIC*.XA)),--xa-file "$(xa)")
 
 # The songs: assets/music/tracks.txt lists them (file, pools, loops, credit).
 # This cooks them into assets/music/MUSIC<n>.XA and game/src/musicdata.rs, which

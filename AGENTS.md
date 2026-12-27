@@ -36,11 +36,6 @@ changes, then read the document that owns the area you are changing.
      disc) is local-only and gitignored. Public/release builds must come from a
      clean checkout with no `SYSTEM_AREA`; `./build.sh --logo <disc.cue>` is
      only for local builds.
-   - The Purring Cat Studios boot intro (`game/src/intro.rs`, `introdata.rs`,
-     `assets/intro/INTRO.XA`, `assets/intro/INTRO.json`) is adapted from
-     `PCSLOGO2001.sb3` and uses its non-copyrighted `Purring Cat Studios` MP3;
-     the cooked XA/manifest are tracked and included in clean release builds.
-     Do not restore the old copyrighted Petscop soundtrack or the old cat intro.
    - `release/voxide.bin` and `release/voxide.cue` are generated, may contain
      local licensed data, and are gitignored. Never commit them.
 

@@ -52,14 +52,12 @@ mod jukebox;
     feature = "save-lab",
     feature = "torch-lab"
 )))]
-mod intro;
 #[cfg(not(any(
     feature = "block-lab",
     feature = "music-lab",
     feature = "save-lab",
     feature = "torch-lab"
 )))]
-mod introdata;
 mod layout;
 mod legacy;
 mod layoutfile;
@@ -6208,9 +6206,7 @@ fn wait_vblank() {
     interrupts::wait_vblank();
 }
 
-/// Boot intro: Purring Cat Studios' logo first, then the SDK splash crediting
-/// the original project. Any face button skips either. Both run from `.boot`
-/// (build.rs).
+/// Boot intro: the SDK's splash. Any face button skips it. It runs from `.boot` (build.rs).
 #[cfg(not(any(
     feature = "block-lab",
     feature = "music-lab",
@@ -6232,11 +6228,9 @@ fn show_intro(fb: &mut screen::Screen) -> FontAtlas {
     let gpu = Gpu::from_dma_mut(&mut dma);
     let mut buffers = DoubleBuffer::new(Resolution::R320X240);
     let brightness = unsafe { SETTINGS_PROFILE.brightness };
-    intro::play(gpu, &mut buffers, brightness);
-    // `show` (not `show_keeping_font`): under fat LTO the keeping-font entry
-    // inlined its 16 KiB font-upload buffer alongside play's own 17 KiB frame,
-    // pushing the boot stack 35 KiB deep into .boot. Discard the splash's
-    // font and upload ours here, after the splash has unwound.
+    // `show` (not `show_keeping_font`): discard the splash's font and upload
+    // ours here, after the splash has unwound, which keeps the boot stack
+    // inside build.rs's BOOT_STACK_OVERRIDE.
     psx_splash::show(
         gpu,
         &mut buffers,

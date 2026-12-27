@@ -165,9 +165,7 @@ Keep each BIN/CUE pair together. For smoke tests, build the separate
 explicit source override for SDK development and demo-disc integration.
 
 Release builds from GitHub use no `SYSTEM_AREA`, so downloadable builds ship
-**without the Sony PlayStation license/splash screen**. The Purring Cat
-Studios boot intro and its non-copyrighted soundtrack (`PCSLOGO2001.sb3`,
-cooked to the tracked `assets/intro/INTRO.XA`) are included in clean builds.
+**without the Sony PlayStation license/splash screen**.
 For a local build with the PS license screen, pass a retail disc to
 `./build.sh --logo path/to/disc.cue`. Local `build/system-area.bin` copies are
 ignored by git and never committed.
@@ -415,9 +413,6 @@ breakdown and links; the short version:
   plus seven CC0 OpenGameArt tracks by Brandon75689, Augmentality, Brandon
   Morris, Écrivain, cynicmusic / The Cynic Project, and Tsorthan Grove; all are
   converted to XA-ADPCM and credited on the credits card. See "Music" below.
-- **Boot intro** is adapted from Purring Cat Studios' `PCSLOGO2001.sb3`: its
-  white logo and its own non-copyrighted `Purring Cat Studios` recording,
-  cooked to `assets/intro/INTRO.XA` for the PS1 build.
 - **Block textures** are the "16x16 Block Texture Set" from OpenGameArt.
 - **Sound effects** come from [Kenney](https://kenney.nl) (Impact Sounds, RPG
   Audio, Interface Sounds) and from freesound.org, where the recordings are by

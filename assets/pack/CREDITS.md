@@ -1,8 +1,7 @@
 # Asset sources
 
 Everything shipped with VoXide is CC0 1.0 (public domain) or the project's own
-work, except the four Mulula VGM Loops pieces (CC BY 4.0, below) and the Purring
-Cat Studios boot intro logo/recording from `PCSLOGO2001.sb3` (below). No Mojang
+work, except the four Mulula VGM Loops pieces (CC BY 4.0, below). No Mojang
 assets, code or data are used anywhere in this project.
 
 ## Block textures
@@ -54,15 +53,6 @@ From freesound.org, all CC0:
 a falling sine with a noise burst, deterministically, into `assets/sfx/`, and
 `convert-sfx` cooks them with the rest. They are this project's own and need no
 credit.
-
-## Boot intro
-
-The PlayStation 1 boot intro is adapted from Purring Cat Studios' Scratch
-project `PCSLOGO2001.sb3`: the white "PURRING CAT STUDIOS" logo (costume 3)
-and the project's own non-copyrighted `Purring Cat Studios` MP3. The logo is
-stored as the boot-only texture in `game/src/introdata.rs` and the 3.24 s
-soundtrack is cooked to `assets/intro/INTRO.XA` with its manifest in
-`assets/intro/INTRO.json`. The intro is PS1-only and not shipped on PC.
 
 ## Music
 

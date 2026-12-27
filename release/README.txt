@@ -5,8 +5,7 @@ A Minecraft-style survival sandbox for the PlayStation 1, written in Rust on
 top of the PSoXide SDK.
 
 This public release is built from the repository without the Sony PlayStation
-license/splash screen. It includes the Purring Cat Studios boot intro and its
-non-copyrighted soundtrack from PCSLOGO2001. This package is the PS1 disc; the
+license/splash screen. This package is the PS1 disc; the
 native PC port is also included in the 1.1.3 release downloads as a separate
 Linux x86_64 zip with the map editor and PC README, now at 1:1 parity with the
 PS1 build (PC OpenGL renderer, F2 settings, title mouse UI, keyboard text
@@ -325,8 +324,7 @@ To run:
 Music: Mulula VGM Loops, Simple Piano Music Vol 1, CC BY 4.0,
 https://mululavgmloops.itch.io/, plus CC0 OpenGameArt tracks by Brandon75689,
 Augmentality, Brandon Morris, Écrivain, cynicmusic / The Cynic Project, and
-Tsorthan Grove. Boot intro adapted from Purring Cat Studios' `PCSLOGO2001.sb3`
-(its white logo and non-copyrighted `Purring Cat Studios` recording).
+Tsorthan Grove.
 Full credits and licenses: assets/pack/CREDITS.md in the repo.
 
 Game code is GPL-2.0-or-later. VoXide is an original implementation inspired by
