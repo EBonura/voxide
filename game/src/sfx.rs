@@ -446,6 +446,7 @@ fn thunder_init(addr: u32) {
 /// Synthesise, encode and upload the next THUNDER_STEP blocks, ending with
 /// the self-looping silent block every sample here ends with.
 #[inline(never)]
+#[optimize(size)]
 fn thunder_step() {
     let g = unsafe {
         match (*core::ptr::addr_of_mut!(GEN)).as_mut() {

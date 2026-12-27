@@ -16,6 +16,30 @@ static mut USED: u16 = 0;
 static mut LENS: [u8; MAX_SIGNS] = [0; MAX_SIGNS];
 static mut TEXTS: [[u8; MAX_TEXT]; MAX_SIGNS] = [[0; MAX_TEXT]; MAX_SIGNS];
 
+/// Which way each sign faces (0 +Z, 1 +X, 2 -Z, 3 -X), with WALL when it hangs
+/// on the block behind it instead of standing on the one below.
+static mut FACE: [u8; MAX_SIGNS] = [0; MAX_SIGNS];
+pub const WALL: u8 = 4;
+
+#[optimize(size)]
+pub fn face(slot: u8) -> u8 {
+    unsafe { FACE[slot as usize % MAX_SIGNS] }
+}
+
+/// Line `i` of the words on a sign.
+#[optimize(size)]
+pub fn line(slot: u8, i: usize) -> &'static str {
+    let slot = slot as usize % MAX_SIGNS;
+    unsafe {
+        let len = LENS[slot] as usize;
+        let from = (i * LINE_CHARS).min(len);
+        let to = (from + LINE_CHARS).min(len);
+        let text = &*(&raw const TEXTS[slot]);
+        // ASCII always: the keyboard types nothing else and load() masks.
+        core::str::from_utf8_unchecked(&text[from..to])
+    }
+}
+
 #[optimize(size)]
 pub fn clear() {
     unsafe { USED = 0 };
@@ -37,7 +61,7 @@ pub fn room() -> bool {
 }
 
 #[optimize(size)]
-pub fn alloc() -> Option<u8> {
+pub fn alloc(face: u8) -> Option<u8> {
     unsafe {
         let u = USED;
         let mut i = 0;
@@ -46,6 +70,7 @@ pub fn alloc() -> Option<u8> {
             if u & bit == 0 {
                 USED = u | bit;
                 LENS[i] = 0;
+                FACE[i] = face;
                 return Some(i as u8);
             }
             i += 1;
@@ -78,7 +103,8 @@ pub fn save(out: &mut [u8]) -> usize {
         while i < MAX_SIGNS {
             if USED & (1u16 << i) != 0 {
                 let len = LENS[i] as usize;
-                out[at] = i as u8;
+                // The way it faces rides above the slot number.
+                out[at] = i as u8 | FACE[i] << 4;
                 out[at + 1] = len as u8;
                 let mut k = 0;
                 while k < len {
@@ -102,7 +128,7 @@ pub fn validate(src: &[u8]) -> Option<usize> {
     let mut at = 1usize;
     let mut r = 0;
     while r < count {
-        let slot = *src.get(at)?;
+        let slot = *src.get(at)? & 0x8F;
         let len = *src.get(at + 1)? as usize;
         if slot as usize >= MAX_SIGNS || len > MAX_TEXT {
             return None;
@@ -131,14 +157,15 @@ pub fn load(src: &[u8]) -> usize {
             if at + 2 > src.len() {
                 return at;
             }
-            let slot = src[at] as usize;
+            let slot = (src[at] & 0x8F) as usize;
             let len = (src[at + 1] as usize).min(MAX_TEXT);
             if slot < MAX_SIGNS && at + 2 + len <= src.len() {
                 USED |= 1u16 << slot;
                 LENS[slot] = len as u8;
+                FACE[slot] = src[at] >> 4 & 7;
                 let mut k = 0;
                 while k < len {
-                    TEXTS[slot][k] = src[at + 2 + k];
+                    TEXTS[slot][k] = src[at + 2 + k] & 0x7F;
                     k += 1;
                 }
                 at += 2 + len;

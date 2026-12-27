@@ -100,6 +100,15 @@ pub const fn armor_item_info(item: u8) -> Option<(usize, usize)> {
     }
 }
 
+/// Whether armour slot `slot` (helmet, chestplate, leggings, boots) may hold
+/// `item`: only the piece made for it.
+pub const fn armor_slot_takes(slot: usize, item: u8) -> bool {
+    match armor_item_info(item) {
+        Some((_, s)) => s == slot,
+        None => false,
+    }
+}
+
 /// Whether `item` is an id that may appear in an inventory stack. Empty (`0`)
 /// and block/item kinds `1..=127` are valid; block-state extension ids
 /// `128..=216` and recipe-output sentinels `247..=255` are not.
@@ -1307,5 +1316,19 @@ mod tests {
         assert!(found_pick && found_axe && found_sword);
         assert_eq!(inv.armor[1].item, ARMOR0 + 1);
         assert_eq!(inv.armor[1].durability, 200);
+    }
+
+    #[test]
+    fn armor_slots_take_only_their_own_piece() {
+        let mut slot = 0;
+        while slot < ARMOR_SLOTS {
+            let mut item = 0u8;
+            while item < 255 {
+                let own = item == ARMOR0 + slot as u8 || item == ARMOR0 + 4 + slot as u8;
+                assert_eq!(armor_slot_takes(slot, item), own, "slot {slot} item {item}");
+                item += 1;
+            }
+            slot += 1;
+        }
     }
 }

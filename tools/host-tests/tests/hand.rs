@@ -1,7 +1,7 @@
 //! Host test for game/src/hand.rs: compile its #[cfg(test)] module with the
 //! repository's pinned toolchain (rustc --test, host target) and run it. Pins
 //! the pad grammar every container screen shares: X takes and places, SQUARE
-//! halves and places one, TRIANGLE quick moves, CIRCLE drops or closes,
+//! halves and places one, TRIANGLE quick moves, CIRCLE puts back or closes,
 //! and no state gives X two meanings.
 
 mod common;

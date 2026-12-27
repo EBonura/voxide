@@ -1672,6 +1672,7 @@ pub fn blast_hazard(d: i32) {
 /// A mob standing in a fire block catches fire for 8 s (160 game ticks) and
 /// takes 1 damage every half second while it stays (Damage#Fire).
 #[inline(never)]
+#[optimize(size)]
 fn fire_contact(i: usize) {
     let mut m = unsafe { MOBS[i] };
     let (bx, by, bz) = (

@@ -498,7 +498,7 @@ pub fn draw_crafting(font: &FontAtlas, p: &Player) {
 
     // Needs: each ingredient as its icon, have/need, red when short.
     let r = crate::layout::recipe(ri);
-    mc_slot(16, 128, 140, 40);
+    mc_slot(16, 128, 132, 38);
     ui_text(font, 20, 131, "NEEDS", GREY);
     let mut k = 0;
     while k < r.n_in as usize {
@@ -519,37 +519,37 @@ pub fn draw_crafting(font: &FontAtlas, p: &Player) {
     }
 
     // What it makes, and what you have now.
-    mc_slot(162, 128, 142, 40);
-    draw_output(166, 132, ri, 128);
-    ui_text(font, 186, 132, crate::layout::recipe_label(ri), LABEL);
+    mc_slot(152, 128, 152, 38);
+    draw_output(156, 132, ri, 128);
+    ui_text(font, 176, 132, crate::layout::recipe_label(ri), LABEL);
     if tiered(r.out) {
         let mut tb = [0u8; 5];
-        ui_text(font, 186, 144, "TIER", GREY);
-        ui_text(font, 226, 144, number(r.out_qty, &mut tb), GREY);
+        ui_text(font, 176, 144, "TIER", GREY);
+        ui_text(font, 216, 144, number(r.out_qty, &mut tb), GREY);
         if let Some(slot) = armor_recipe_slot(r.out) {
             // A piece, not a tier: how many you hold, worn or not.
             let mut hb = [0u8; 5];
             let kind = armor_item(r.out_qty as usize - 1, slot);
-            ui_text(font, 166, 156, "YOU HAVE", GREY);
+            ui_text(font, 156, 156, "YOU HAVE", GREY);
             ui_text(
                 font,
-                238,
+                228,
                 156,
                 number(inv_count(kind), &mut hb),
                 GREY,
             );
         } else {
-            ui_text(font, 166, 156, "CRAFT ANY TIME", GREY);
+            ui_text(font, 156, 156, "CRAFT ANY TIME", GREY);
         }
     } else {
         let mut mb = [0u8; 5];
         let mut hb = [0u8; 5];
-        ui_text(font, 186, 144, "MAKES", GREY);
-        ui_text(font, 234, 144, number(r.out_qty, &mut mb), GREY);
-        ui_text(font, 166, 156, "YOU HAVE", GREY);
+        ui_text(font, 176, 144, "MAKES", GREY);
+        ui_text(font, 224, 144, number(r.out_qty, &mut mb), GREY);
+        ui_text(font, 156, 156, "YOU HAVE", GREY);
         ui_text(
             font,
-            238,
+            228,
             156,
             number(inv_count(r.out), &mut hb),
             GREY,
@@ -566,33 +566,27 @@ pub fn draw_crafting(font: &FontAtlas, p: &Player) {
 
 #[optimize(size)]
 fn hints(font: &FontAtlas, tiers: bool, grid: bool, all: bool) {
-    let (y1, y2, y3) = (173, 185, 197);
-    let x = hint_item(font, 16, y1, "X", PS_CROSS, "CRAFT");
-    let x = if all {
-        hint_item(font, x, y1, "/\\", PS_TRIANGLE, "CRAFT ALL")
+    // Three columns, so the rows line up whatever a recipe offers.
+    let (a, b, d) = (16, 96, 200);
+    let (y1, y2, y3) = (171, 184, 197);
+    let view = if unsafe { CRAFT_HIDE } {
+        "SHOW ALL"
     } else {
-        x
+        "CAN MAKE"
     };
-    hint_item(font, x, y1, "O", PS_CIRCLE, "CLOSE");
-    let x = hint_item(font, 16, y2, "L1R1", PS_KEY, "TAB");
-    let x = hint_item(font, x, y2, "<>", PS_KEY, "ITEM");
-    if tiers {
-        hint_item(font, x, y2, "^v", PS_KEY, "TIER");
-    }
-    let x = hint_item(
-        font,
-        16,
-        y3,
-        "SEL",
-        PS_KEY,
-        if unsafe { CRAFT_HIDE } {
-            "SHOW ALL"
-        } else {
-            "CAN MAKE"
-        },
-    );
-    // The recipe book: lay this recipe in the player page's 2x2 grid.
-    if grid {
-        hint_item(font, x, y3, "R2", PS_KEY, "GRID");
+    for (on, x, y, key, tint, does) in [
+        (true, a, y1, "X", PS_CROSS, "CRAFT"),
+        (all, b, y1, "/\\", PS_TRIANGLE, "CRAFT ALL"),
+        (true, d, y1, "O", PS_CIRCLE, "CLOSE"),
+        (true, a, y2, "L1R1", PS_KEY, "TAB"),
+        (true, b, y2, "<>", PS_KEY, "ITEM"),
+        (tiers, d, y2, "^v", PS_KEY, "TIER"),
+        (true, a, y3, "SEL", PS_KEY, view),
+        // The recipe book: lay this recipe in the player page's 2x2 grid.
+        (grid, d, y3, "R2", PS_KEY, "GRID"),
+    ] {
+        if on {
+            hint_item(font, x, y, key, tint, does);
+        }
     }
 }

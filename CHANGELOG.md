@@ -4,7 +4,13 @@
 
 - Brings in BwahFox's fork, [VoXide Deluxe](https://github.com/BwahFox/voxide-deluxe) 1.1.3 (GPL-2.0-or-later): the world list with up to 99 named worlds, 36-slot inventory, signs, boats, minecarts and rails, wool colours, new mob models, demos and more. The "VoXide Deluxe" entries below are BwahFox's own changelog of that work, under the fork's version numbers.
 - World saves and demos keep the old copy until the new one is whole when the card has room.
-- Worlds saved by 0.4.5 and earlier do not load. They stay in the list and on the card, untouched.
+- Worlds saved by 0.4.5 load, with their land, builds and items. What does not fit in the 36 slots waits in chests beside you. Saving makes a new world, so the old file stays as it was.
+- The inventory, chest, furnace and crafting screens have 0.4.5's look and buttons again, now over 36 real stacks: tabs that list what you own, what each item is for, how much of the pack is used, and wear on every tool. Circle puts a held stack back.
+- Items are no longer lost when you die with a stack in hand or armour on, when a chest or furnace closes, or when dropped stacks join.
+- Signs show their text on the board, stand on the floor or hang on a wall, and face you. Rails have two iron rails on ties, and the minecart is an open tub.
+- Boats and carts wait where you left them, and you get off when you die or change dimension.
+- Chickens, spiders and the other animals keep their shape seen from the side.
+- The chunk count shows only with coordinates on.
 - Grass spreading, collision checks, the blocks right around the camera and the hotbar cost less processor time.
 
 ## VoXide Deluxe 1.1.3 | 2026-12-25

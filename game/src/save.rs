@@ -381,6 +381,109 @@ pub struct Worlds {
     pub free: usize,
 }
 
+/// Turn a version 13 payload (0.4.5) in BUF into version 24 in place and return
+/// its new length; any other payload stays as it is. Version 24 added the
+/// region, name and flag fields, packs each chest to the kinds it holds, and
+/// ends in a sign count. The world keeps the land it was built on.
+#[inline(never)]
+#[optimize(size)]
+fn upgrade_old(slot: u8, len: usize) -> usize {
+    let buf = unsafe { &mut BUF[..] };
+    let old = len > OFF_REGION + 4 && buf[..4] == MAGIC && get_u16(buf, 4) == 13;
+    unsafe { OLD_WORLD = old };
+    let grow = REGION_BYTES + NAME_BYTES + 1;
+    if !old || len + grow >= buf.len() {
+        return len;
+    }
+    buf.copy_within(OFF_REGION..len, OFF_REGION + grow);
+    buf[OFF_REGION..OFF_NAME].fill(0);
+    buf[OFF_NAME..OFF_FLAGS].copy_from_slice(&default_world_name(slot));
+    buf[OFF_FLAGS] = crate::mode::FLAG_OLD_LAND;
+    let end = len + grow;
+    let l = layout(24);
+    let mut from = l.hdr;
+    let mut to = l.hdr;
+    for _ in 0..buf[l.counts] {
+        if from + l.pos + BLOCK_KINDS * 2 > end {
+            return len; // cut short: still version 13, so it is refused
+        }
+        let mut counts = [0u8; BLOCK_KINDS * 2];
+        counts.copy_from_slice(&buf[from + l.pos..from + l.pos + BLOCK_KINDS * 2]);
+        let mut bits = [0u8; CHEST_BITS];
+        let kinds = counts.chunks(2).filter(|c| c[0] | c[1] != 0).count();
+        buf.copy_within(from..from + l.pos, to);
+        from += l.pos + BLOCK_KINDS * 2;
+        let mut at = to + l.pos + CHEST_BITS;
+        if at + kinds * 2 > from {
+            return len;
+        }
+        for (k, c) in counts.chunks(2).enumerate() {
+            if c[0] | c[1] != 0 {
+                bits[k / 8] |= 1 << (k % 8);
+                buf[at..at + 2].copy_from_slice(c);
+                at += 2;
+            }
+        }
+        buf[to + l.pos..to + l.pos + CHEST_BITS].copy_from_slice(&bits);
+        to = at;
+    }
+    buf.copy_within(from..end, to);
+    let end = to + end - from;
+    buf[end] = 0; // no signs
+    put_u16(buf, 4, 24);
+    end + 1
+}
+
+/// Put what the slots had no room for in chests beside the player: 0.4.5 kept
+/// any number of a kind, 36 stacks do not. False if even that fails.
+#[inline(never)]
+#[optimize(size)]
+fn spill(p: &Player, dim: u8, mut next: impl FnMut() -> ItemStack) -> bool {
+    let (x, y, z) = (
+        crate::world_to_block_x(p.x),
+        crate::world_to_block_y(p.y),
+        crate::world_to_block_z(p.z),
+    );
+    // Up to 0.4.5 the arrival spot was cleared without a trace in the save, so
+    // the hill can be back where the player stands: free the body's two cells.
+    if unsafe { OLD_WORLD } {
+        for at in y..y + 2 {
+            unsafe {
+                if EDITS.get(dim, x, at, z).is_none() {
+                    EDITS.record(dim, x, at, z, AIR);
+                }
+            }
+        }
+    }
+    let mut n = 0; // chests set down so far, in a row from the player's side
+    let mut at: Option<usize> = None;
+    loop {
+        let mut st = next();
+        if st.is_empty() {
+            return true;
+        }
+        while !st.is_empty() {
+            if let Some(i) = at {
+                st = inventory::add_stack_to_chest_slots(unsafe { &mut CHEST_INV[i][..] }, st);
+                if st.is_empty() {
+                    break;
+                }
+            }
+            n += 1;
+            // Never over a block the player set.
+            while unsafe { EDITS.get(dim, x + n, y, z).is_some() } {
+                n += 1;
+            }
+            let ok = unsafe { EDITS.record(dim, x + n, y, z, crate::CHEST) };
+            crate::chest_register_in(x + n, y, z, dim);
+            at = crate::chest_find_in(x + n, y, z, dim);
+            if !ok || at.is_none() {
+                return false;
+            }
+        }
+    }
+}
+
 #[inline(never)]
 #[optimize(size)]
 pub fn worlds() -> Worlds {
@@ -422,7 +525,8 @@ pub fn worlds() -> Worlds {
                 let mut dim = 0u8;
                 let buf = unsafe { &mut BUF[..] };
                 if let Ok(len) = c.read(list[i].name(), buf) {
-                    let len = len.min(buf.len());
+                    let len = upgrade_old(slot, len.min(buf.len()));
+                    let buf = unsafe { &mut BUF[..] };
                     if readable_seq(len).is_some() {
                         let ver = get_u16(buf, 4);
                         if len >= OFF_NAME + NAME_BYTES {
@@ -459,6 +563,7 @@ pub fn worlds() -> Worlds {
         i += 1;
     }
     out.free = psx_mc::DATA_BLOCKS.saturating_sub(used);
+    unsafe { OLD_WORLD = false };
     out
 }
 
@@ -1138,6 +1243,8 @@ static mut SAVE_SEQ: u32 = 0;
 /// The world slot this session's save lives in (0..98), once loaded, saved,
 /// or picked from a free slot when a new world is first saved.
 static mut CUR_SLOT: Option<u8> = None;
+/// The payload being read is a 0.4.5 world (version 13), its edits unsorted.
+static mut OLD_WORLD: bool = false;
 static mut TARGET: u8 = 0;
 /// A blank-card prompt is waiting for the next press on this save row.
 static mut FORMAT_OK: bool = false;
@@ -1779,6 +1886,7 @@ pub fn load(p: &mut Player, failure: &mut LoadError, slot: u8) -> Option<(u8, Wo
     let name = world_name_str(&name_bytes);
     let buf = unsafe { &mut BUF[..] };
     let len = failure.observe(card().read(name, buf))?.min(buf.len());
+    let len = upgrade_old(slot, len);
     let Some(seq) = readable_seq(len) else {
         *failure = LoadError::Unreadable;
         return None;
@@ -1837,6 +1945,12 @@ pub fn load(p: &mut Player, failure: &mut LoadError, slot: u8) -> Option<(u8, Wo
             REGION = at;
             TABLE = table;
             OWNED = true;
+            if OLD_WORLD {
+                // Saving it makes a new world; the 0.4.5 file stays as it was.
+                CUR_SLOT = None;
+                OWNED = false;
+                OLD_WORLD = false;
+            }
         }
         limit_store(regions, file);
         if part != 0 {
@@ -1875,7 +1989,7 @@ fn load_v25(p: &mut Player, buf: &[u8], l: Layout) -> bool {
     };
     unsafe { STOCK = inv };
     p.selected = unsafe { STOCK.selected_stack().item };
-    read_contents(buf, l);
+    read_contents(buf, l, &mut [0; BLOCK_KINDS]);
     true
 }
 
@@ -1947,7 +2061,7 @@ fn load_versioned(p: &mut Player, buf: &[u8], l: Layout) -> bool {
         }
         k += 1;
     }
-    let (inv, _) = inventory::migrate_legacy(&legacy);
+    let (inv, mut over) = inventory::migrate_legacy(&legacy);
     unsafe { STOCK = inv };
     // Old spare armor durability (taken-off armor in counts): restore onto a
     // matching inventory stack when present.
@@ -1966,8 +2080,38 @@ fn load_versioned(p: &mut Player, buf: &[u8], l: Layout) -> bool {
         si += 1;
     }
     p.selected = unsafe { STOCK.selected_stack().item };
-    read_contents(buf, l);
-    true
+    read_contents(buf, l, &mut over);
+    if crate::legacy::loading() {
+        return true; // a demo plays on what it was recorded with
+    }
+    let mut k = 0;
+    let mut t = 0;
+    spill(p, buf[6].min(crate::world::DIM_VOID), || {
+        while t < 4 {
+            let tool = inventory::tool_item(t as u8 + crate::TOOL_PICK, legacy.tool_tiers[t]);
+            let owned = (1..=4).contains(&legacy.tool_tiers[t]);
+            let dur = legacy.tool_dur[t];
+            t += 1;
+            if owned && !unsafe { STOCK.slots.iter().any(|s| s.item == tool) } {
+                let full = inventory::item_max_durability(tool);
+                let dur = if dur == 0 || dur > full { full } else { dur };
+                return ItemStack::with_durability(tool, 1, dur);
+            }
+        }
+        while k < BLOCK_KINDS {
+            let max = inventory::item_max_stack(k as u8) as u16;
+            let n = over[k].min(max);
+            if k != 0 && n > 0 {
+                over[k] -= n;
+                let st = ItemStack::new(k as u8, n as u8);
+                if !st.is_empty() {
+                    return st;
+                }
+            }
+            k += 1;
+        }
+        ItemStack::EMPTY
+    })
 }
 
 /// Are the chests, furnaces and edits of this payload whole and in range?
@@ -2002,7 +2146,7 @@ fn check_contents(buf: &[u8], l: Layout) -> bool {
 /// Replace the chests, furnaces and edits with a checked payload's.
 #[inline(never)]
 #[optimize(size)]
-fn read_contents(buf: &[u8], l: Layout) {
+fn read_contents(buf: &[u8], l: Layout, over: &mut [u16; BLOCK_KINDS]) {
     let chests = buf[l.counts] as usize;
     let furnaces = buf[l.counts + 1] as usize;
     let edits = get_u16(buf, l.counts + 2) as usize;
@@ -2033,7 +2177,10 @@ fn read_contents(buf: &[u8], l: Layout) {
                     };
                     k += 1;
                 }
-                let (slots, _) = inventory::migrate_legacy_chest(&counts);
+                let (slots, left) = inventory::migrate_legacy_chest(&counts);
+                for (a, b) in over.iter_mut().zip(left) {
+                    *a = a.saturating_add(b);
+                }
                 CHEST_INV[i] = slots;
             }
         }
@@ -2069,7 +2216,12 @@ fn read_contents(buf: &[u8], l: Layout) {
     unsafe {
         EDITS.clear();
         // Checked whole above, so this fills the store or something is badly wrong.
-        if let Some(n) = EDITS.read_packed_direct(&buf[off..], bstate::migrate) {
+        let read = if OLD_WORLD {
+            EDITS.read_packed(&buf[off..], bstate::migrate)
+        } else {
+            EDITS.read_packed_direct(&buf[off..], bstate::migrate)
+        };
+        if let Some(n) = read {
             let sign_len = crate::sign::load(&buf[off + n..]);
             crate::vehicle::load(&buf[off + n + sign_len..]);
             EDITS.compact_blocks();

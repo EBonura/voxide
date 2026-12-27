@@ -12,8 +12,10 @@ pub const FLAG_TIME_LOCK: u8 = 16;
 /// (VOXS snapshot); later versions must not re-stock it from a changed
 /// creative layout.
 pub const FLAG_CREATIVE_INV: u8 = 32;
+/// The land of 0.4.5 and before: fewer coal veins, more grass and flowers.
+pub const FLAG_OLD_LAND: u8 = 64;
 /// All flags this build understands (older loaders masked with 7).
-pub const FLAG_MASK: u8 = FLAG_CREATIVE | FLAG_FLAT | FLAG_PEACEFUL | FLAG_SKY | FLAG_TIME_LOCK | FLAG_CREATIVE_INV;
+pub const FLAG_MASK: u8 = FLAG_CREATIVE | FLAG_FLAT | FLAG_PEACEFUL | FLAG_SKY | FLAG_TIME_LOCK | FLAG_CREATIVE_INV | FLAG_OLD_LAND;
 
 static mut CREATIVE: bool = false;
 static mut FLAT: bool = false;
@@ -21,6 +23,13 @@ static mut PEACEFUL: bool = false;
 static mut SKY: bool = false;
 static mut TIME_LOCK: bool = false;
 static mut CREATIVE_INV: bool = false;
+static mut OLD_LAND: bool = false;
+
+/// Whether this world came from 0.4.5, whose land its edits were made in.
+#[inline]
+pub fn old_land() -> bool {
+    unsafe { OLD_LAND }
+}
 
 /// Creative mode: flight, no damage or hunger, instant mining, unlimited
 /// blocks and the whole item catalogue in the inventory.
@@ -110,6 +119,7 @@ pub fn flags() -> u8 {
         | (sky() as u8) * FLAG_SKY
         | (time_locked() as u8) * FLAG_TIME_LOCK
         | (creative_inv() as u8) * FLAG_CREATIVE_INV
+        | (old_land() as u8) * FLAG_OLD_LAND
 }
 
 pub fn apply_flags(flags: u8) {
@@ -123,6 +133,7 @@ pub fn apply_flags(flags: u8) {
         }
         TIME_LOCK = flags & FLAG_TIME_LOCK != 0;
         CREATIVE_INV = flags & FLAG_CREATIVE_INV != 0;
+        OLD_LAND = flags & FLAG_OLD_LAND != 0;
     }
 }
 

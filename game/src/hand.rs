@@ -8,8 +8,8 @@
 //!   SQUARE    take half the stack, then place one
 //!   TRIANGLE  quick move: send the stack under the cursor to its other
 //!             side without picking it up (output slot: craft them all)
-//!   CIRCLE    drop the stack in hand into the world, or close the screen
-//!             when the hand is empty
+//!   CIRCLE    put the stack in hand back, or close the screen when the
+//!             hand is empty
 //!
 //! One table, `decide`, says what a button does for the slot under the
 //! cursor. The input code runs the answer and the prompt bar at the bottom of
@@ -92,8 +92,8 @@ pub enum Act {
     Craft,
     /// Craft until the cells run out.
     CraftAll,
-    /// Drop the stack in hand into the world.
-    Drop,
+    /// Put the stack in hand back where it came from.
+    Back,
     /// Close the screen.
     Close,
 }
@@ -111,6 +111,8 @@ pub struct Spot {
     /// The hand holds the same kind as the slot.
     pub same: bool,
     /// Chest and furnace panes: the hand was lifted from the other side.
+    /// Item tabs and hotbar: these are slots of real stacks, which take one
+    /// back anywhere (the old demos' list of kinds is not).
     pub from_other: bool,
 }
 
@@ -118,7 +120,7 @@ pub struct Spot {
 #[cfg_attr(not(test), optimize(size))]
 pub fn decide(s: Spot, b: Btn) -> Act {
     if b == Btn::Circle {
-        return if s.holding { Act::Drop } else { Act::Close };
+        return if s.holding { Act::Back } else { Act::Close };
     }
     let (x, sq, tri) = (b == Btn::Cross, b == Btn::Square, b == Btn::Triangle);
     // The common shape of a slot that holds a stack you can lift and drop on.
@@ -132,6 +134,8 @@ pub fn decide(s: Spot, b: Btn) -> Act {
     let lift_half = lift && s.count >= 2;
     match s.zone {
         Zone::Grid => match () {
+            _ if x && s.holding && s.from_other => swap_or_place,
+            _ if sq && s.holding && s.from_other && (!s.full || s.same) => Act::One,
             _ if x && lift => Act::Take,
             _ if sq && lift_half => Act::Half,
             _ if tri && s.full => Act::ToHotbar,
@@ -140,6 +144,7 @@ pub fn decide(s: Spot, b: Btn) -> Act {
         Zone::Hotbar => match () {
             _ if x && s.holding => swap_or_place,
             _ if x && lift => Act::Take,
+            _ if sq && s.holding && s.from_other && (!s.full || s.same) => Act::One,
             _ if tri && s.full => Act::ToPack,
             _ => Act::None,
         },
@@ -243,7 +248,7 @@ pub fn label(a: Act) -> &'static str {
         Act::ToFurnace => "TO FURNACE",
         Act::Craft => "CRAFT",
         Act::CraftAll => "CRAFT ALL",
-        Act::Drop => "DROP",
+        Act::Back => "BACK",
         Act::Close => "CLOSE",
     }
 }
@@ -303,14 +308,14 @@ mod tests {
     }
 
     #[test]
-    fn circle_drops_when_holding_and_closes_otherwise() {
+    fn circle_puts_back_when_holding_and_closes_otherwise() {
         all(|s, b| {
             if b == Btn::Circle {
-                assert_eq!(decide(s, b), if s.holding { Act::Drop } else { Act::Close });
+                assert_eq!(decide(s, b), if s.holding { Act::Back } else { Act::Close });
             } else {
-                // Drop and Close live on CIRCLE and nowhere else.
+                // Back and Close live on CIRCLE and nowhere else.
                 assert!(
-                    !matches!(decide(s, b), Act::Drop | Act::Close),
+                    !matches!(decide(s, b), Act::Back | Act::Close),
                     "{s:?} {b:?}"
                 );
             }
@@ -418,6 +423,27 @@ mod tests {
     }
 
     #[test]
+    fn a_tab_of_real_stacks_takes_the_hand_and_a_list_of_kinds_does_not() {
+        let mut s = Spot {
+            zone: Zone::Grid,
+            full: false,
+            count: 0,
+            holding: true,
+            same: false,
+            from_other: true,
+        };
+        assert_eq!(decide(s, Btn::Cross), Act::Place);
+        assert_eq!(decide(s, Btn::Square), Act::One);
+        s.full = true;
+        assert_eq!(decide(s, Btn::Cross), Act::Swap);
+        assert_eq!(decide(s, Btn::Square), Act::None);
+        s.same = true;
+        assert_eq!(decide(s, Btn::Cross), Act::Place);
+        s.from_other = false;
+        assert_eq!(decide(s, Btn::Cross), Act::None);
+    }
+
+    #[test]
     fn swap_only_where_the_slot_holds_something_else() {
         let mut s = Spot {
             zone: Zone::Hotbar,
@@ -454,7 +480,7 @@ mod tests {
         };
         assert_eq!(decide(theirs, Btn::Triangle), Act::ToPack);
         // Holding a stack from your own pane: it can go to the chest, and
-        // dropping it on your own pane does nothing (CIRCLE drops it).
+        // dropping it on your own pane does nothing (CIRCLE puts it back).
         mine.holding = true;
         assert_eq!(decide(mine, Btn::Cross), Act::None);
         let mut chest = Spot {
@@ -538,7 +564,7 @@ mod tests {
         });
         assert!(16 + widest <= 304, "{widest}");
         // CIRCLE's two labels leave the second line room for the page buttons.
-        assert!(label(Act::Drop).len() <= 5 && label(Act::Close).len() <= 5);
+        assert!(label(Act::Back).len() <= 5 && label(Act::Close).len() <= 5);
     }
 
     #[test]
