@@ -1,9 +1,17 @@
 # VoXide
 
-A Minecraft-style survival sandbox for the PlayStation 1 by Bonnie Studios,
-written in Rust on top of the PSoXide SDK. Version 0.4.6 brings in the work of
+**[Download the latest version on itch.io](https://bonnie-studios.itch.io/voxide)**
+
+> **Largely written with agentic coding.** I direct the agents and test their work in two places: PSoXide's emulator, which profiles every cycle, and a real PlayStation, which shows me where the emulator is wrong. Working between them is where the accuracy and the speed come from. [How PSoXide is built](https://ebonura.github.io/PSoXide/how-its-built/)
+
+It's also on the [PSoXide Demo Disc](https://bonnie-studios.itch.io/psoxide-demo-disc) with the other Bonnie Studios PlayStation games, and you can [play it in your browser](https://bonnie-studios.itch.io/psoxide).
+
+A Minecraft-style survival sandbox for the PlayStation 1 by Bonnie Studios, built
+on the PSoXide SDK. Version 0.4.6 brings in the work of
 [BwahFox](https://github.com/BwahFox)'s fork,
-[VoXide Deluxe](https://github.com/BwahFox/voxide-deluxe) 1.1.3.
+[VoXide Deluxe](https://github.com/BwahFox/voxide-deluxe) 1.1.3, together with
+the 0.4.5 inventory screens and a round of fixes. It has been tested in the
+PSoXide emulator and not yet on a real PS1.
 
 ## Goal
 
@@ -123,12 +131,12 @@ and on the in-game credits screen. No Mojang assets, code or data are used.
 
 ## Build
 
-VoXide uses a modified PSoXide SDK as Cargo path dependencies.
-`make` imports the exact SDK, editor/engine and emulator-library revisions in
-`components.lock.json` into ignored `.psoxide/`; a sibling checkout is not
-required. The lock pins the Voxide PSoXide fork (`BwahFox/PSoXide`) at the
-December SDK revision plus the in-place memory-card write fix needed for
-space-constrained saves.
+VoXide uses the [PSoXide SDK](https://github.com/EBonura/PSoXide) as Cargo path
+dependencies. `make` imports the exact SDK, editor/engine and emulator-library
+revisions in `components.lock.json` into ignored `.psoxide/`; a sibling checkout
+is not required. The SDK revision is on PSoXide's `release/voxide` branch: the
+December SDK plus two memory-card writes, BwahFox's in-place write for a full
+card and one that keeps the old save until the new one is whole.
 
 ```bash
 git clone https://github.com/EBonura/voxide.git
@@ -136,11 +144,9 @@ cd voxide
 make disc
 ```
 
-The repository has two long-lived branches:
-
-- **`main`** — the PlayStation 1 game (this branch).
-- **`pc-port`** — the PS1 game plus the experimental native PC port, GUI map
-  editor and PC tooling; see `pc/README.md` on that branch.
+BwahFox's fork also has a native PC port and a map editor, on its
+[`pc-port` branch](https://github.com/BwahFox/voxide-deluxe/tree/pc-port). They
+are not part of this repository.
 
 ```bash
 make psoxide      # import the revisions in components.lock.json
@@ -149,8 +155,6 @@ make disc         # dist/voxide.cue + dist/voxide.bin
 make install      # copy the disc into the local game library
 make smoke        # boot through PSoXide headless and write captures/
 make host-tests   # run the host test suite
-make pc           # PC port on the pc-port branch
-make pc-map-editor
 ```
 
 The build needs a nightly Rust toolchain (pinned by `rust-toolchain.toml`,
@@ -190,19 +194,18 @@ The layout follows Minecraft Bedrock's PS4/PS5 defaults.
   selects, Cross crafts (hold for more), Triangle crafts as many as the
   ingredients allow, Select hides what you lack materials for, R2 lays a
   small recipe in the 2x2 grid
-- Triangle: inventory, opened on the STORAGE page (27 main storage slots +
-  the 9-slot hotbar). L1/R1 page between STORAGE and PLAYER, plus the sorted
-  catalogue tabs in creative; L2/R2 page a long catalogue. Creative Cross
-  takes a fresh stack from the catalogue and Triangle adds one to the pack
-- In every inventory screen (storage, player page and its armor/off-hand/2x2
+- Triangle: inventory, opened on the player page (armour, off hand, the 2x2
+  grid). L1/R1 page to the item tabs, which list the real stacks you carry: 36,
+  nine of them on the hotbar. Select shows the full catalogue instead of what
+  you own, and L2/R2 page a long list
+- In every inventory screen (item tabs and hotbar, the player page and its 2x2
   grid, chests, furnaces) the four face buttons mean the same thing, and a
-  prompt bar at the bottom shows what each does for the slot under the
-  cursor: Cross takes a stack, then places it (swapping with what is there);
-  Square takes half, or places one when carrying a stack; Triangle
-  quick-moves the stack under the cursor (hotbar <-> storage, chest <-> pack,
-  furnace output to pack, armor off, grid cell to pack, crafts all on the
-  result slot); Circle drops the stack in hand into the world or closes the
-  screen when empty. L3 sorts the hotbar by name
+  prompt bar at the bottom shows what each does for the slot under the cursor:
+  Cross takes a stack, then places it (swapping with what is there); Square
+  takes half, then places one; Triangle quick-moves the stack under the cursor
+  (to the hotbar, back to the pack, across to the chest or furnace, wears
+  armour, crafts all); Circle puts the stack in hand back, or closes the screen
+  when the hand is empty
 - Chests hold 27 slots of up to 127 items each (double stacks) and up to 24
   chests can stand in a world. Taking from a double stack fills the hand with
   a normal 64 stack and leaves the rest in the chest slot. Craft a furnace
@@ -234,8 +237,8 @@ The layout follows Minecraft Bedrock's PS4/PS5 defaults.
   shift, R3 switches the symbol page, Square backspaces, Triangle inserts a
   space and Start confirms the field.
 - Select: drop one item from the held stack; hold briefly to drop the whole
-  stack. The current chunk (`CHUNK cx,cz`, matching the RESET CHUNK list) is
-  shown at the top centre of the screen
+  stack. With SHOW COORDINATES on, the current
+  chunk is shown too, matching the RESET CHUNK list
 - R3: pick the block under the crosshair onto the hotbar (the item is selected
   if already on the bar; survival needs it in the pack, creative stocks it)
 - R2: tap to attack the mob under the crosshair, hold to mine the targeted
@@ -460,6 +463,13 @@ are not in the repo; `make music-check` with the same arguments cooks again and
 fails if a single committed byte changes. Swapping the music is a change to
 `tracks.txt`.
 
+## Provenance
+
+VoXide is developed with substantial AI assistance, with a human directing the
+architecture, debugging and hardware verification. This is disclosed openly and
+is **not** a clean-room claim. The same holds for the SDK underneath it; see
+PSoXide's own provenance note.
+
 ## Trademark
 
 VoXide is an original implementation inspired by Minecraft. It ships no Mojang
@@ -467,6 +477,12 @@ assets, code or data, and it is not affiliated with, endorsed by or associated
 with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Studios.
 
 ## Recent changes
+
+**0.4.6**: BwahFox's VoXide Deluxe 1.1.3 joins the game: up to 99 named worlds,
+36 real item stacks, signs, boats, minecarts and rails, coloured wool and
+recorded demos. The 0.4.5 inventory screens are back over the new slots. Worlds
+saved by 0.4.5 load, and saving one makes a new world, so the old file stays.
+Creating a world loads about 3 seconds longer than in 0.4.5.
 
 The numbers below are BwahFox's VoXide Deluxe versions; all of them are in
 VoXide 0.4.6.

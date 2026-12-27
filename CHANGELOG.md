@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.6 | Unreleased
+## 0.4.6 | 2026-12-27
 
 - Brings in BwahFox's fork, [VoXide Deluxe](https://github.com/BwahFox/voxide-deluxe) 1.1.3 (GPL-2.0-or-later): the world list with up to 99 named worlds, 36-slot inventory, signs, boats, minecarts and rails, wool colours, new mob models, demos and more. The "VoXide Deluxe" entries below are BwahFox's own changelog of that work, under the fork's version numbers.
 - World saves and demos keep the old copy until the new one is whole when the card has room.
@@ -12,6 +12,8 @@
 - Chickens, spiders and the other animals keep their shape seen from the side.
 - The chunk count shows only with coordinates on.
 - Grass spreading, collision checks, the blocks right around the camera and the hotbar cost less processor time.
+- Creating a world loads about 3 seconds longer than in 0.4.5: the title menu is up first, and the world loads after you create it.
+- Tested in the PSoXide emulator, not yet on a real PS1.
 
 ## VoXide Deluxe 1.1.3 | 2026-12-25
 
