@@ -1,18 +1,18 @@
-VoXide Deluxe (PSX)  -  v1.1.3
-===============================
+VoXide (PSX)  -  v0.4.6
+=======================
 
 A Minecraft-style survival sandbox for the PlayStation 1, written in Rust on
 top of the PSoXide SDK.
 
 This public release is built from the repository without the Sony PlayStation
-license/splash screen. This package is the PS1 disc; the
-native PC port is also included in the 1.1.3 release downloads as a separate
-Linux x86_64 zip with the map editor and PC README, now at 1:1 parity with the
-PS1 build (PC OpenGL renderer, F2 settings, title mouse UI, keyboard text
-entry, demo fixes and PS1-compatible saves; only the PS1 license screen and
-audio-CD drive are absent).
+license screen.
 
-New in v1.1.3 (playtest fixes):
+Version 0.4.6 brings in BwahFox's fork, VoXide Deluxe 1.1.3
+(https://github.com/BwahFox/voxide-deluxe). The notes below are BwahFox's, under
+the fork's own version numbers. Worlds saved by 0.4.5 and earlier do not load;
+they stay on the card.
+
+New in VoXide Deluxe 1.1.3 (playtest fixes):
 - Furnace fuel is visible and removable: the fuel slot shows the fuel item
   (coal, wood or planks) and whole smelts left, Cross takes the remaining fuel
   back (partial fuel rounds up to one item), Square takes half or deposits one,

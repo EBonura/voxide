@@ -1,16 +1,18 @@
-# Voxide Deluxe
+# VoXide
 
-Voxide Deluxe is a mod of VoXide by Bonnie Studios: a Minecraft-style survival
-sandbox for the PlayStation 1, written in Rust on top of the PSoXide SDK.
+A Minecraft-style survival sandbox for the PlayStation 1 by Bonnie Studios,
+written in Rust on top of the PSoXide SDK. Version 0.4.6 brings in the work of
+[BwahFox](https://github.com/BwahFox)'s fork,
+[VoXide Deluxe](https://github.com/BwahFox/voxide-deluxe) 1.1.3.
 
 ## Goal
 
-Voxide Deluxe is a fork of VoXide focused on save-file longevity. The main
+BwahFox's fork focused on save-file longevity. The main
 constraint of Minecraft-style games on the PS1 is that there is not enough RAM
 to hold the whole world, so the best you can do is store the active chunks plus
 the edits on top of them.
 
-Voxide Deluxe aims to get the most out of the limited number of edits that fit
+VoXide aims to get the most out of the limited number of edits that fit
 in RAM and on the memory card. Most changes here are related to that goal, with
 the occasional new feature or two.
 
@@ -121,7 +123,7 @@ and on the in-game credits screen. No Mojang assets, code or data are used.
 
 ## Build
 
-VoXide Deluxe uses a modified PSoXide SDK fork as Cargo path dependencies.
+VoXide uses a modified PSoXide SDK as Cargo path dependencies.
 `make` imports the exact SDK, editor/engine and emulator-library revisions in
 `components.lock.json` into ignored `.psoxide/`; a sibling checkout is not
 required. The lock pins the Voxide PSoXide fork (`BwahFox/PSoXide`) at the
@@ -129,8 +131,8 @@ December SDK revision plus the in-place memory-card write fix needed for
 space-constrained saves.
 
 ```bash
-git clone https://github.com/BwahFox/voxide-deluxe.git
-cd voxide-deluxe
+git clone https://github.com/EBonura/voxide.git
+cd voxide
 make disc
 ```
 
@@ -422,8 +424,8 @@ breakdown and links; the short version:
   the GPU, GTE, SPU, pad, memory-card and CD layers this game is built on. The
   Voxide fork (`BwahFox/PSoXide`) adds the in-place memory-card write path used
   for space-constrained saves.
-- **Original game**: [VoXide](https://github.com/EBonura/voxide) by Bonnie
-  Studios; Voxide Deluxe is a modified fork.
+- **BwahFox** wrote most of what 0.4.6 adds, in the fork
+  [VoXide Deluxe](https://github.com/BwahFox/voxide-deluxe) (GPL-2.0-or-later).
 
 Tiles the texture pack doesn't cover (the crafting table, chest, tool icons,
 crack overlays and mob faces) are drawn procedurally in `game/src/tex.rs`, and
@@ -465,6 +467,9 @@ assets, code or data, and it is not affiliated with, endorsed by or associated
 with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Studios.
 
 ## Recent changes
+
+The numbers below are BwahFox's VoXide Deluxe versions; all of them are in
+VoXide 0.4.6.
 
 **1.1.3**: furnace fuel is visible and removable (the fuel slot shows its item and smelts left; Cross takes it back, Square takes half; fuel kind is kept in the existing furnace pad byte, read as coal in older saves), smelting is 5 s an item again, Square places one item into an empty chest/furnace slot and the prompt says `PLACE/ONE`, chests store double stacks (up to 127 items per slot) and up to 24 chests can stand in a world (about 3x the old total chest capacity with the same VOXS v26 record layout), Triangle quick move tops up chest double stacks to 127 and fills a furnace input/fuel slot (or moves fuel back to the pack), placed furnaces use the furnace hotbar art on their side faces, a full movement-stick throw reaches D-pad sprint speed (outer saturation at 100 counts), and demo recording skips all simulation/streaming on pause frames and no longer latches Circle/Cross/Square pause-close tails out of gameplay only on the recording pass, so pausing during a take no longer desyncs playback.
 

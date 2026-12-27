@@ -27,7 +27,7 @@ max_ticks = 6000
 # ---- splash ---------------------------------------------------------------
 
 [[step]]
-label = "boot through the intro to the Bonnie splash"
+label = "boot, the Bonnie splash fades in"
 # The splash is a function of its own frame counter, which a fixed wait read at a different
 # frame after every SDK boot-timing change. The sheen reaches the final "e" at one frame of the
 # animation, so wait for that and take the checkpoint there.
@@ -36,7 +36,7 @@ timeout = 600
 
 [[step]]
 checkpoint = "splash"
-# "Original project by Bonnie Studios" and the Bonnie logo: 2D textured quads,
+# "Built with PSoXide" and the Bonnie logo: 2D textured quads,
 # must match the CPU frame at every scale. The sheen sweeps the line; mask only
 # the sampled glyph region from the static golden and check its presence below.
 mask = [{ x = 223, y = 150, w = 8, h = 9 }]

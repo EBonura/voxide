@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.1.3 | 2026-12-25
+## 0.4.6 | Unreleased
+
+- Brings in BwahFox's fork, [VoXide Deluxe](https://github.com/BwahFox/voxide-deluxe) 1.1.3 (GPL-2.0-or-later): the world list with up to 99 named worlds, 36-slot inventory, signs, boats, minecarts and rails, wool colours, new mob models, demos and more. The "VoXide Deluxe" entries below are BwahFox's own changelog of that work, under the fork's version numbers.
+- World saves and demos keep the old copy until the new one is whole when the card has room.
+- Worlds saved by 0.4.5 and earlier do not load. They stay in the list and on the card, untouched.
+- Grass spreading, collision checks, the blocks right around the camera and the hotbar cost less processor time.
+
+## VoXide Deluxe 1.1.3 | 2026-12-25
 
 - Furnace fuel is now a visible, removable stack-like slot: the slot draws the fuel item (coal, wood or planks) with the number of whole smelts left (8 on coal, 7 after one item), Cross on an empty hand takes the remaining fuel back (partial fuel rounds up to one item, half via Square), and Cross/Square with a fuel stack in hand deposit it (no mixing a second fuel kind into a loaded slot). The fuel kind rides in the furnace record's reserved pad byte; older saves (pad 0) read as coal, keeping the VOXS v25/v26 layout and byte compatibility unchanged.
 - Smelting time restored to 5 s an item (half Java's 10 s, the pre-clock-pass VoXide pace) after playtesting found 10 s too slow.
@@ -13,21 +20,21 @@
 - Placed furnaces now draw the furnace face from the hotbar icon on their side faces (stone top and bottom) instead of plain stone; the extra 16x16 atlas tile uses the free row-8 slot and CLUT column.
 - Version bumped to 1.1.3 (`VERSION`, crate manifest/lock, release docs). PS1 and PC stay in sync (24-chest PC save limit, furnace fuel-kind pad byte, shared chest-stack codecs).
 
-## 1.1.2 | 2026-12-25
+## VoXide Deluxe 1.1.2 | 2026-12-25
 
 - Demo playback now runs on a VBlank-paced tick clock so a take recorded at 60 Hz keeps its real duration on a console/host that renders slower than the recording: when recorded ticks are behind elapsed VBlanks the frame skips rendering while still stepping its input, simulation, actions and deterministic streaming budget, and frames with recorded `sim_n > 1` hold the displayed picture until due. Recorded START presses that close crafting/inventory/container menus are replayed while the pause tree stays blocked from gameplay.
 - Starting a recording or playback no longer registers the confirm button still held from the start prompt as a jump: the first frame's held buttons baseline the edge detector and the held-jump delay is reset for both passes.
 - Fixed the diagnostic receipts/gate disc link: gate builds now use `GATE_PGO_VARIANT=hot=250` (less inlining than shipping's `hot=500`) so the extra receipts code fits in RAM again; shipping keeps `hot=500+order`, passes the cache/inline gates and leaves 2,728 B free RAM.
 - Version bumped to 1.1.2 (`VERSION`, crate manifest/lock, release docs). The native PC port is included in the 1.1.2 release alongside the PS1 disc.
 
-## 1.1.1 | 2026-12-25
+## VoXide Deluxe 1.1.1 | 2026-12-25
 
 - Shaped-block rendering no longer starves the per-frame 256-quad plant/shape pool: shaped blocks and wire now pass a whole-cell frustum test before projecting, nearby shapes (within 6 blocks on every axis) draw first, and world quads wholly past a screen edge no longer take a packet. This fixes flickering/missing stairs, doors, beds and fences in dense builds (817 shaped blocks: 9.8 -> 15.6 fps in the headless PSoXide replay) without changing the pool budget.
 - Sign read/edit modal cards now settle the asynchronous gameplay frame before drawing and swapping (the same `settle_gpu` guard used by loading/jukebox screens), fixing the one-frame screen flash when opening a sign.
 - Minecarts keep their momentum much longer: rolling drag is now 252/256 per tick (was 244/256, which bled speed out in roughly a third of a second), and an unpowered cart below 32 Q8 settles to rest instead of creeping. Downhill momentum carried onto flat track now coast for several seconds.
 - Version bumped to 1.1.1 (`VERSION`, crate manifest/lock, release docs). Shipping link passes the cache/inline gates with 6,024 B free RAM reported by `psoxide-pgo ram`; the native PC port is included in the 1.1.1 release alongside the PS1 disc.
 
-## 1.1.0 | 2026-12-25
+## VoXide Deluxe 1.1.0 | 2026-12-25
 
 - Sloped rails and minecart travel: rails now carry seven block states (legacy state 0 unoriented flat, flat NS, flat EW, and four ascending slopes toward +Z/+X/-Z/-X). Placing, breaking or losing the support under a rail re-evaluates the rail and its same-level/lower neighbours, so a rail beside a rail at `y+1` becomes a slope toward it, corners/crossings keep a four-way flat cell, and straight flat runs orient along their line. The extra states use palette ids 233..238 after the reserved tool item ids 217..232, leaving every old cell id unchanged; 1.0 flat-only saves load and behave as before. Sloped rails render as five-part stepped ramps (flat rails still three parts).
 - Minecarts now connect through matching rail ports and follow flat and sloped rails: they climb with rider acceleration, roll downhill under slope gravity with downhill speed allowed up to 1.5x the normal powered cap, carry excess momentum onto flat track where drag bleeds it off, start downhill from rest on a slope, keep automatic cornering and smooth rider turning, and drop their item when a rail pops after losing its support. Riders stay on the interpolated track height through ramps.
@@ -36,7 +43,7 @@
 - Save format is VOXS v26: identical layout to v25 with the sloped-rail palette states, and a rolling two-format window reading v25 and v24 (v23/older convert through `docs/SAVE-CONVERSION.md`). Host `save-inspect`/`save-vacuum` validation handles v26.
 - Version bumped to 1.1.0 (`VERSION`, crate manifest/lock, release docs). PGO layout refreshed; shipping link leaves 15,464 B free RAM and 5,384 B boot-overlay headroom.
 
-## 1.0.0 | 2026-12-24
+## VoXide Deluxe 1.0.0 | 2026-12-24
 
 - Gate suite refreshed for the 1.0 UI: journeys now create worlds through PLAY GAME's world list, cover the slot inventory and current pause/options tree, use the Purring Cat/Bonnie boot intro, and carry re-blessed splash, main-menu, controls, inventory, crafting and inventory-player goldens. Lab discs also build against the slot inventory (block-lab bow hand selection) and skip mob rendering so their unprofiled stack guard fits; receipts-only torch-cave telemetry tracks vertical descents, and the full no-hardware gate suite passes.
 - Dense crop fields adapt the cross-plant far draw distance instead of silently dropping plants at the 256-quad shared pool cap: cross-sprite plants get their own 192-quad budget (the 64-quad shape/dust reserve is no longer stolen by fences or drops), the far plant radius shrinks by 7/8 per frame only when cross plants near that budget, and grows back slowly only after staying well under it for about two seconds (hysteresis avoids flicker); shaped blocks and drops do not trigger plant shrinking, and the render distance and two-quad distance are unchanged.
@@ -58,12 +65,12 @@
 - Old pre-v25 demos replay through the `legacy.rs` compatibility path (old count inventory, global tools and old tabbed inventory screen) so the 0.9.x attract/card demos stay in sync; new recordings use the slot inventory. Circle drops the carried stack in the inventory, death unequips armor with overflow dropped, and any full-inventory overflow drops on the ground instead of vanishing. Default stick deadzones are now 60 for both move and look.
 - PC save format follows VOXS v25 (byte-compatible layout, v24/v23 migration, shared slot records), PC matches the lighter meadow foliage, foliage pop-off behavior and default deadzones, and the PC runtime/UI now uses the real slot model: 36-slot storage/hotbar grid, 4 armor slots, off-hand stack with torch light and placement fallback, real tool items with held-tool mining/combat and per-stack durability, 27-slot chests, furnace slot moves, recipe-book page, sorted creative catalogue tabs, overflow drops and armor take-off on death. PC recipes and creative tabs now read the shared `layoutfile.rs` format and `LAYOUT0.DAT` revision instead of a PC copy. The PC port boots through the same Purring Cat Studios intro timeline, logo mask (`introdata.rs`) and `INTRO.XA` soundtrack, with skip on a fresh key/click and `--skip-intro` for headless/automated runs. PC also polls an SDL gamepad: calibrated resting stick centre, settings deadzones on both sticks, and PS1-style triggers/buttons for movement, look, mining/use, hotbar/hand swap, inventory and menus. PC display scaling: auto-fit integer window scale on the monitor, `--scale N`, `--fullscreen`/`--windowed`, F11 fullscreen toggle and OPTIONS WINDOW SCALE/FULLSCREEN rows, with aspect-preserving 4:3 pillarboxing on ultrawide displays. PC mob rendering now uses species-specific box silhouettes instead of one generic body+head template: bipeds with swinging arms (zombies reach), quadrupeds with four trotting legs and snouts/horns/wool/fluff, sitting wolves with ears and tail, two-legged chickens with wings and beaks, two-segment eight-legged spiders, flapping flyers, the Void dragon, ground shadows, and priming/charged/hurt flashes.
 
-## 0.9.1 | 2026-12-23
+## VoXide Deluxe 0.9.1 | 2026-12-23
 
 - PS1 demo/attract playback no longer cancels from a DualShock that rests off-centre: each demo start captures the pad's resting stick centre, stick cancel uses a 60-count deadzone (the top gameplay setting), garbled/unknown pad polls are ignored for cancel, and the calibration clears on session reset. Buttons still cancel immediately and deliberate stick movement still returns to the title. Verified in the gate with a DualShock held 52 counts off-centre (stays in the demo) and a 120-count stick push (returns to title). Shipping link has 14,376 B free RAM.
 - Boot-only intro helpers use size-optimised codegen so receipts/gate builds keep fitting the boot overlay region.
 
-## 0.9.0 | 2026-12-23
+## VoXide Deluxe 0.9.0 | 2026-12-23
 
 - Demo recording and playback (PS1): record from `Start > RECORD DEMO` with a 1..4 block card budget chosen at start, clean-reload the starting snapshot first, and save one hidden `BESLES-00000VXDEMO01..99` card file (`VOXIDE DEMO`). Active session cheats not in the VOXS snapshot (HIDE HUD, GOD MODE, player flight) carry into the demo via `VXDM` header flags and are restored for both recording start and playback; mode flags already ride in the snapshot, and the CHEATS page refuses state changes while recording so it cannot change simulation outside the input stream. The single `VXDM` v2 file holds the semantic direction/speed stick codec and packed event-RLE stream (256 direction sectors x 127 speed levels per stick; live gameplay still uses raw sticks and its settings unchanged), a separate run-length `sim_n` stream, an optional jukebox command table and a pruned standard VOXS v24 snapshot. Recording feeds gameplay the same decoded semantic input it stores, locks setting/difficulty rows and the whole CHEATS page (including GAME MODE) while recording, and captures look-speed/invert/toggle/bobbing profile bits in the header for playback. Normal creative play keeps the live virtual catalogue (all catalogue entries listed, unlimited placement/crafting/containers, and only an item taken from the catalogue materialises a stack in `INV`; switching from the cheat menu no longer gives 64 of everything). Recording a demo in a creative world materialises the creative catalogue (64 of every listed item) only into the demo snapshot and marks it with VOXS flag bit 5 (`FLAG_CREATIVE_INV`); a materialised snapshot (flag set, including old creative demo snapshots that were stocked and marked) lists and uses its real saved inventory, and when such a recording ends the live session returns to virtual creative with its original `INV`. The VOXS layout stays v24; flag bit 5, rather than a format bump, distinguishes materialised demo snapshots from normal saves, and old saves without it load with virtual creative. `demo-convert` rewrites legacy v1 `.VXD` files and card demos in place; converted demos store exact deadzone-scaled signed axes under profile flag `PROFILE_RAW_AXES` (rather than round-tripping through the lossy semantic direction/speed codec), so long v1 takes such as Sun Pyramid demo 2 no longer drift and desync; the Castle Town, Sun Pyramid and combined v1 demos were reconverted from the originals and the CD `DEMO1.VXD`/`DEMO4.VXD` copies refreshed (all example-card demos still fit 2 blocks each). The title-song-end attract picker now remembers the last demo played and excludes it from the next random draw while another demo exists, so consecutive attract runs show different demos; manual plays update the memory too. The old flat-world `DEMO1.VXD` test demo was removed and the packaged CD attract set was replaced with one recorded demo per original example world: `DEMO1.VXD` Castle Town, `DEMO2.VXD` Metropolis, `DEMO3.VXD` Grand Cathedral, `DEMO4.VXD` Sun Pyramid, `DEMO5.VXD` Sky Citadel, `DEMO6.VXD` Harbor Lighthouse, `DEMO7.VXD` Greenvale Farm and `DEMO8.VXD` Dwarven Deep Mine (The Hallway stays card-only, and the combined save demo is a test and is not packaged). Packed edit records outside the visited 5x5 chunk ring are dropped at stop, keeping cross-chunk shapes and protected visited chunks. `save::BUF` and the idle `save::JOB` scratch are reused, so no new large buffer is added and the save format/layout is unchanged.
 - Demo guards and UI: playback disables card writes/format/delete/save, settings saves and pause/exit paths, shows a `DEMO` overlay and replays jukebox commands; real Start/Cross/Circle (or normal end) returns to the title without saving. Sign read/editor UI frames are recorded as modal input frames (`sim_n = 0`) and replayed automatically during playback, editing RAM only (nothing is written to the card); older demos without the modal-frames header flag skip the sign UI instead of stalling. Any real controller input (buttons or stick movement) immediately exits a demo, including inside a sign modal. Sign/menu close buttons stay latched through release, so closing sign read/edit no longer leaks Circle/Cross/Start into the world or reopens pause. Recording requires the game disc, suspends while pause/options are open, auto-pauses on disc removal, blocks audio CDs in the jukebox and records built-in jukebox actions. `SAVE WORLD`, `SAVE AND QUIT TO TITLE` and `LOAD WORLD` ask whether to save or discard the take first; card writes use the staged `CardJob` path with exact block preflight and partial-file cleanup. Recording stop/full-buffer screens offer save or discard, and the pause row becomes `STOP RECORDING...` while recording.
@@ -81,13 +88,13 @@
 - Frozen UI layout revisions for demos: VXDM header byte 42 now names the layout revision a recording used (existing v2 demos with reserved zero map to revision 0; VOXS stays v24). `game/src/layoutfile.rs` defines a fixed `LAYOUT<n>.DAT` (2672 bytes: creative inventory tabs/item order + tab metadata, furnace list, and crafting recipe definitions/order/tabs/labels), `game/src/layout.rs` uses the compiled-in current `LAYOUT0.DAT` for normal play/new recordings and loads only a demo's named `LAYOUT<n>.DAT` from the game disc into idle `save::JOB` scratch for playback; old revisions are kept in `assets/layouts/` and packed into the disc root. `make layout-check` verifies each `.txt` descriptor against its `.DAT`, `tools/voxide-tools convert-layout` packs/checks them, and `make-demo --layout N` can stamp a revision. The game disc is now required for card demo playback as well as CD playback and recording (removal stops playback; title attract excludes demos without the disc), and normal gameplay/inventory/crafting/furnace code reads the active revision instead of hard-coded tables, so future layout randomisation cannot shift old demos.
 - PS1 size pass: release codegen is now `opt-level = 2`; with the demo/menu code, colored wool, drop push, the virtual-creative fix, frozen UI layout revisions and the new intro the refreshed PGO layout leaves **13,992 B free RAM** in the shipping link. `make compile` (profiled and unprofiled layouts), stack/cache/inline gates and host tests pass.
 
-## 0.8.1 | 2026-12-23
+## VoXide Deluxe 0.8.1 | 2026-12-23
 
 - Loading screen backdrop no longer fades to white (or black) on real hardware when BRIGHTNESS is set away from DEFAULT: the dirty-rectangle repaint reused untouched pixels while the brightness overlay was applied every frame, so the overlay accumulated outside the block and text rectangles; the loading screen now repaints the full backdrop whenever a brightness overlay is active. This affected boot, save, load and portal loading screens.
 - Resetting chunks now uses its own `RESETTING CHUNK` loading screen instead of reusing the memory-card `LOADING WORLD` screen, and presents the loading screen before the rebuild starts.
 - PS1 shipping link: 9,560 B free RAM, 2,980 B boot-overlay headroom.
 
-## 0.8.0 | 2026-12-22
+## VoXide Deluxe 0.8.0 | 2026-12-22
 
 - Sky Islands world type: a deterministic archipelago of floating grass/dirt/stone islands with open sky between them, selectable on PS1 and PC create-world screens (uses a new v18+ mode flag bit; older saves read as Normal and v24 format layout is unchanged). Spawn search picks an open, flat-topped island; falling below the world voids the player and respawns them, and island generation matches byte-for-byte between PS1 and PC. The layout salt was tuned so default seed 0 gives a compact archipelago with a flat main island and a close neighbour; `pc/examples/sky_citadel.rs` builds the new Sky Citadel showcase save (seed 0, 349 edits / 11,357 cells / 1 card block) on it.
 - Ore distribution: Sky Islands now places coal, iron, gold and diamond veins relative to each island's stone band instead of the overworld y-bands, so all four ores appear in the thin floating islands; coal veins are also more common overall (18 tries per chunk in normal worlds, up from 10), shared PS1/PC.
@@ -105,7 +112,7 @@
 - Close-range block-shell lighting now matches the greedy mesh: exact per-column sky top, placed torches, and the owning chunk's non-torch emitters (lava, fire, lumistone), so the near 3x3 shell no longer darkens around lumistone lamps or under cover. Holding TORCH dynamically adds the brightest block-light tier and only ever brightens; releasing it returns to local mesh light.
 - Auto step-up on PS1 and PC: a grounded walking player automatically climbs half-block levels of slabs and stairs (one step per tick, never full blocks), so staircases are walkable without jumping. PS1 landing resolves the supporting top across the whole player footprint, so standing on the edge of a stair or slab no longer bounces the player upward.
 
-## 0.7.3 | 2026-12-22
+## VoXide Deluxe 0.7.3 | 2026-12-22
 
 - Tamed wolves can sit. Using L2 (PS1) / right-click (PC) on a tamed wolf with a non-food item toggles sit/stand; holding raw meat or cooked meat still heals a hurt wolf instead. A sitting wolf stays put (no following, teleporting, chasing or biting), renders as a low legless loaf, and plays nicely with the existing pack AI once told to follow again. Wild wolves are still tamed by using a bone on them, and both tame and sit/stand now show a brief message on PS1 and PC.
 - Sitting is saved in the old unused byte of the 16-byte wolf save record, so VOXS stays v23 and existing v1-v23 saves still load (old saves read as standing). Older 0.7.2/0.7.1 clients still read these saves, simply ignoring the sit bit.
@@ -114,14 +121,14 @@
 - PC port synced with the same wolf sitting rules, leaf-decay sapling drop and full grown-tree edits.
 - PS1: refreshed PGO layout; shipping link has 8,248 B free.
 
-## 0.7.2 | 2026-12-22
+## VoXide Deluxe 0.7.2 | 2026-12-22
 
 - AIR edit coalescing on save/load: random-order leaf decay (and breaking placed leaves) could leave dozens of AIR boxes where a few boxes cover the same cells. Loading and saving now run a bounded 16x16x16 overlapping chunk-window greedy re-boxing pass over fragmented AIR records, accepting it only when it strictly reduces the record count; trunk AIR and non-AIR shapes are untouched. This also helps older saves when loaded.
 - The WORLDS menu now draws `READING THE MEMORY CARD IN SLOT 1...` before the synchronous card scan (and when refreshing the list after deleting a save) instead of appearing frozen.
 - PC port synced with the same save/load AIR coalescing.
 - PS1: refreshed PGO layout; shipping link has 8,248 B free.
 
-## 0.7.1 | 2026-12-22
+## VoXide Deluxe 0.7.1 | 2026-12-22
 
 - First-class diagonal line edits: a straight stair-step line of one block (horizontal or 3D) is now one edit record, like an axis-aligned box, with the same fixed 4,096-record limit. Overwrites split lines, chunk sync/reset clip them to line pieces, and lookups/merges handle both shapes.
 - Save format is now VOXS v23: diagonal lines use the same 6-byte world record as a box (payload top nibble 0xF marks direction/length); v15-v22 saves still load and old diagonal single-cell saves compress into lines on load. `CARD_MAX` is unchanged.
@@ -132,7 +139,7 @@
 - PC port and PS1 stay byte-compatible on VOXS v23.
 - PS1: refreshed PGO profile/layout; shipping link has 14,376 B free.
 
-## 0.7.0 | 2026-12-21
+## VoXide Deluxe 0.7.0 | 2026-12-21
 
 - Pick-block on R3 (PS1) / middle click (PC): selects the aimed block if it is already on the hotbar, otherwise puts it in the current slot (survival requires owning it; creative stocks it).
 - Death point: the death screen (PS1 and PC) shows where you died and respawn repeats the coordinates briefly. PS1 adds a cheat-row TO DEATH POINT. Unstuck lifts the player out of solid blocks after load, respawn and portal arrival.
@@ -144,20 +151,20 @@
 - Fence collision columns are two blocks tall for entity physics (player, mobs, drops), so jumping entities cannot clear a fence.
 - PS1: refreshed PGO profile/layout; shipping link has 34,088 B free.
 
-## 0.6.2 | 2026-12-21
+## VoXide Deluxe 0.6.2 | 2026-12-21
 
 - Grass growth: open dirt touching grass on a face, edge or corner (full 3x3x3 neighbourhood, so slopes and steps work) has a 5/20 chance once per minute to turn into grass. No sunlight requirement; conversions are logged as normal edits and stop quietly when the edit store is full. Synced to the PC port.
 - Removed the legacy 5x5x6 spawn/arrival pocket carve that deleted blocks around the spawn point and load/dimension arrival positions. Spawning still searches for open ground, and return portals now only clear and log their own portal and walk-in cells.
 - PS1 RAM: removing the pocket carve and adding the grass sweep leaves 19,752 B free in the shipping link, with `MAX_AO_QUADS` still 384 and the v22 world-box store.
 
-## 0.6.1 | 2026-12-21
+## VoXide Deluxe 0.6.1 | 2026-12-21
 
 - PS1: edits are now stored as world-coordinate boxes instead of chunk-local ones. A wall, floor, roof, line or cuboid that crosses chunk borders stays one record: a line across 5 chunks is one edit, one box can cover up to 128 cells (8 chunks) per horizontal axis, and boxes merge across chunk borders when loaded from older saves. The fixed limit remains 4,096 records.
 - Save format is now VOXS v22: packed edits keep single-cell (3 B), x-run (4 B) and chunk-local box (5 B) records and add a 6 B world-box record. Older saves v1-v21 still load; v21 chunk-local boxes that are adjacent merge into one world box on load (a full old max-city save dropped from 4,096 to 2,299 records, freeing 1,797 slots). Chunk reset and terrain-match sync clip cross-chunk boxes around the target chunk.
 - PS1 RAM trim: `MAX_AO_QUADS` is 384 (down from 640; faces past the budget draw flat), offsetting the larger 8 B edit records and v22 card buffer and leaving 17,960 B free in the shipping link. `MAX_FACES` stays 3000 and `ARENA_PER_SLOT` stays 1224.
 - PC port: experimental v22 save read/write support (byte-compatible with PS1); the map editor and generators use the shared world-box edit store.
 
-## 0.6.0 | 2026-12-21
+## VoXide Deluxe 0.6.0 | 2026-12-21
 
 - PS1: edits are stored as disjoint axis-aligned boxes of one block per chunk instead of one record per cell. Walls, floors, roofs, fences, pillars and filled cuboids of the same block compress into one record; the 4,096-record budget now stretches to tens of thousands of placed cells. Overwriting a block inside a box splits it around that cell, and an edit that would need more room is refused with the usual WORLD EDIT LIMIT.
 - Save format is now VOXS v21: packed edits carry single-cell (3 B), x-run (4 B) and box (5 B) records, with v1-v20 saves still loading. Regenerating a chunk drops matching cells out of boxes while room allows; chunk protection and reset work on boxes too.
@@ -165,11 +172,11 @@
 - PS1 RAM trim: the shared face arena is 1,224 faces per pool slot and the AO packet pool is 640 (overflow faces still draw flat), leaving 17,416 B free in the shipping link with the boxed edit store and room for the receipts/gate build. `MAX_FACES` stays 3000.
 - PC port: experimental v21 save support and synthetic city/worst-case save generators.
 
-## 0.5.2 | 2026-12-21
+## VoXide Deluxe 0.5.2 | 2026-12-21
 
 - PS1: trimmed the shared face arena (1280 -> 1248 faces per pool slot) and the AO packet pool (896 -> 768), raising free RAM in the shipping link from 10,856 B to 30,200 B without changing the gameplay limits; AO faces past the budget still draw flat. `MAX_FACES` stays 3000 so per-chunk truncation cannot start closer to the camera than before. Save format and gameplay are unchanged.
 
-## 0.5.1 | 2026-12-21
+## VoXide Deluxe 0.5.1 | 2026-12-21
 
 - OPTIONS > GAMEPLAY > RESET CHUNK... can now protect loaded chunks: Triangle toggles `[P]` on a chunk, and protected chunks are skipped when marking or resetting. Save format is now v20; older saves load with nothing protected.
 - Saving preflights the exact extra memory-card blocks needed (including growth of an existing world save and its region parts) before staging any writes. A full card leaves the old save intact, and SAVE SETTINGS reports `MEMORY CARD FULL` instead of a generic failure.
@@ -178,7 +185,7 @@
 - The PC port reads and writes v20 saves, and a world save that would grow past a full card reports `Full` without touching the existing save.
 - Fixed GitHub release packaging so the PS1 and PC archives publish correctly.
 
-## 0.5.0 | 2026-12-21
+## VoXide Deluxe 0.5.0 | 2026-12-21
 
 - The title screen starts its music immediately instead of waiting 1 to 30 seconds.
 - Synced with upstream VoXide 0.4.5 (December PSoXide SDK and project checks).
@@ -192,6 +199,10 @@
 - Creative mode now puts a short cooldown between broken blocks, gives fresh catalogue picks a full stack, and lets stacks be copied into chests without emptying your own stack.
 - Added craftable signs (6 planks + 1 stick makes 3): placing one opens the keyboard for a four-line, 16-character message, and L2 reads it back. Up to 16 signs persist per world.
 - Pressing SELECT drops one item from the held stack, and the current chunk (`CHUNK cx,cz`) is shown above the hotbar/HUD.
+
+## 0.4.5 | 2026-12-21
+
+- Rebuilt the PS1 disc with PSoXide be8e3f736. No new gameplay features in this maintenance release.
 
 ## 0.4.4 | Release candidate
 

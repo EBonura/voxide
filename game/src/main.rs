@@ -5980,12 +5980,12 @@ fn row_button_now(y: i16, sel: bool) {
 }
 
 /// The credits card, two pages in the same panel dress as every other menu:
-/// the music (its lines are assets/music/tracks.txt), then the textures and
-/// sounds. The full list with URLs lives in assets/pack/CREDITS.md.
+/// the music (its lines are assets/music/tracks.txt), then the textures,
+/// sounds and contributors. The full list with URLs lives in assets/pack/CREDITS.md.
 fn draw_credits_now(font: &FontAtlas, page: u8) {
     panel_now(14, 4, SCREEN_W as i16 - 28, SCREEN_H as i16 - 8);
     // (indent px, text, style: 1 heading, 2 body)
-    const ASSETS: [(i16, &str, u8); 15] = [
+    const ASSETS: [(i16, &str, u8); 17] = [
         (0, "BLOCK TEXTURES  (CC0)", 1),
         (10, "16X16 BLOCK TEXTURE SET", 2),
         (10, "FROM OPENGAMEART.ORG", 2),
@@ -5999,6 +5999,8 @@ fn draw_credits_now(font: &FontAtlas, page: u8) {
         (18, "MBPL: CHICKEN  OWNATHAN: ZOMBIE", 2),
         (18, "KNEELING: BONES  REITANNA: HISS", 2),
         (18, "SWORDOFKINGS128: SPLASH", 2),
+        (0, "0.4.6 ADDITIONS, MOST BY BWAHFOX", 1),
+        (10, "FROM VOXIDE DELUXE 1.1.3 (GPL-2.0+)", 2),
         (0, "", 2),
         (0, "FULL LINKS: CREDITS.MD IN THE REPO", 2),
     ];
@@ -6234,7 +6236,7 @@ fn show_intro(fb: &mut screen::Screen) -> FontAtlas {
     psx_splash::show(
         gpu,
         &mut buffers,
-        "Original project by Bonnie Studios",
+        "Built with PSoXide",
         brightness,
         || poll_pad().buttons,
     );

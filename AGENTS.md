@@ -1,11 +1,11 @@
-# Agent guide — VoXide Deluxe
+# Agent guide: VoXide
 
 This file is for coding agents working in this repository. Read it before making
 changes, then read the document that owns the area you are changing.
 
 ## Start here
 
-- **What this is**: VoXide Deluxe, a Rust voxel survival sandbox for the
+- **What this is**: VoXide, a Rust voxel survival sandbox for the
   PlayStation 1 built on the PSoXide SDK, plus an experimental native PC port
   with the same world generator, gameplay rules and PS1 memory-card save
   format.

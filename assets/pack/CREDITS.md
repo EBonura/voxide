@@ -4,6 +4,13 @@ Everything shipped with VoXide is CC0 1.0 (public domain) or the project's own
 work, except the four Mulula VGM Loops pieces (CC BY 4.0, below). No Mojang
 assets, code or data are used anywhere in this project.
 
+## Code and design
+
+VoXide 0.4.6 includes BwahFox's fork VoXide Deluxe 1.1.3
+(https://github.com/BwahFox/voxide-deluxe), GPL-2.0-or-later: the world list,
+the slot inventory, signs, boats, minecarts, rails, wool colours, demos, new
+mob models and many fixes.
+
 ## Block textures
 
 The "16x16 Block Texture Set" from OpenGameArt, CC0 1.0.
