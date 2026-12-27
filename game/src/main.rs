@@ -14574,6 +14574,7 @@ fn icon_material(item: u8) -> u8 {
 }
 
 #[inline(never)]
+#[optimize(size)]
 fn draw_icon(x: i16, y: i16, item: u8, lum: u8) {
     let mut tint = (lum, lum, lum);
     if let Some((t, _)) = armor_piece(item) {
@@ -14589,6 +14590,7 @@ fn draw_icon(x: i16, y: i16, item: u8, lum: u8) {
 }
 
 #[inline(never)]
+#[optimize(size)]
 fn draw_item_icon(x: i16, y: i16, stack: inventory::ItemStack, lum: u8) {
     if stack.is_empty() {
         return;
@@ -14599,6 +14601,7 @@ fn draw_item_icon(x: i16, y: i16, stack: inventory::ItemStack, lum: u8) {
 /// Stack count in the bottom-right of the 17px slot at (x, y), in the 3x5
 /// digits (one sprite each, shadow baked in). Capped at 999.
 #[inline(never)]
+#[optimize(size)]
 fn draw_count(x: i16, y: i16, n: u16) {
     let bt = unsafe { &BLOCK_TEX };
     let n = if n > 999 { 999 } else { n };
@@ -14623,6 +14626,8 @@ fn draw_count(x: i16, y: i16, n: u16) {
     }
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn draw_hotbar(_tool: (u8, u8)) {
     let bt = unsafe { &BLOCK_TEX };
     let slot = HOTBAR_SLOT;
@@ -14682,6 +14687,8 @@ fn draw_hotbar(_tool: (u8, u8)) {
 
 /// Ten heart pips, left of the hotbar (2 hp each, rounded up).
 /// Experience bar (green) just above the hotbar, filling toward the next level.
+#[inline(never)]
+#[optimize(size)]
 fn draw_xp(xp: i32) {
     let l = xp_level(xp);
     let prog = xp - xp_total(l);
@@ -14700,6 +14707,8 @@ fn draw_xp(xp: i32) {
 /// points each (minecraft.wiki/w/Armor), a half pip for an odd point, so a full
 /// diamond set fills it and a lone helmet is one pip. Grey for iron, cyan once
 /// a diamond piece is worn; hidden when bare.
+#[inline(never)]
+#[optimize(size)]
 fn draw_armor(p: &Player) {
     let (points, _) = armor_points(p);
     if points == 0 {
@@ -14739,6 +14748,8 @@ fn draw_armor(p: &Player) {
     }
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn draw_hearts(health: i32) {
     let total = (MAX_HEALTH / 2) as i16;
     let hearts = ((health + 1) / 2).clamp(0, MAX_HEALTH / 2) as i16;
@@ -14761,6 +14772,8 @@ fn draw_hearts(health: i32) {
 }
 
 /// Ten hunger pips, right of the hotbar (2 food each, rounded up).
+#[inline(never)]
+#[optimize(size)]
 fn draw_food(food: i32) {
     let total = (MAX_FOOD / 2) as i16;
     let pips = ((food + 1) / 2).clamp(0, MAX_FOOD / 2) as i16;
@@ -15283,6 +15296,7 @@ struct SlotLines {
 /// but each coordinate goes through the safe-area scale once, not per line.
 /// (`ui_line` also keeps a line from shrinking to a point; these are too long.)
 #[inline(never)]
+#[optimize(size)]
 fn ui_lines4(x: i16, y: i16, set: &'static SlotLines) {
     let mut p = ui_alloc(4 * LineMono::WORDS as usize);
     if p.is_null() {
