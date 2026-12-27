@@ -15113,78 +15113,80 @@ fn ui_line(x0: i16, y0: i16, x1: i16, y1: i16, r: u8, g: u8, b: u8) {
     ui_line_raw(ax, ay, bx, by, r, g, b);
 }
 
-/// Four lines in one packet, drawn in order: the edges of a HUD slot. Each is
-/// (colour word, start, end) with the points as offsets from (`x`, `y`), none
-/// of them negative. Same pixels as four `ui_line`s.
+/// Four lines around a HUD slot, for `ui_lines4`: the few offsets from the
+/// slot's corner they use, and per line its colour word and which offsets its
+/// two ends take (x, y, x, y).
+struct SlotLines {
+    at: [i16; 4],
+    lines: [(u32, [u8; 4]); 4],
+}
+
+/// Four lines in one packet, drawn in order. Same pixels as four `ui_line`s,
+/// but each coordinate goes through the safe-area scale once, not per line.
+/// (`ui_line` also keeps a line from shrinking to a point; these are too long.)
 #[inline(never)]
-fn ui_lines4(x: i16, y: i16, lines: &'static [(u32, u32, u32); 4]) {
-    let mut i = 0;
-    if unsafe { UI_SCALE_Q8 } != 256 || ui_offset_x() != 0 {
-        while i < 4 {
-            let (c, a, b) = lines[i];
-            ui_line(
-                x + a as i16,
-                y + (a >> 16) as i16,
-                x + b as i16,
-                y + (b >> 16) as i16,
-                c as u8,
-                (c >> 8) as u8,
-                (c >> 16) as u8,
-            );
-            i += 1;
-        }
-        return;
-    }
+fn ui_lines4(x: i16, y: i16, set: &'static SlotLines) {
     let mut p = ui_alloc(4 * LineMono::WORDS as usize);
     if p.is_null() {
         return;
     }
-    // On screen, so neither half of a packed point carries into the other.
-    let at = (y as u32) << 16 | x as u32;
+    let mut px = [0u32; 4];
+    let mut py = [0u32; 4];
+    let mut i = 0;
     while i < 4 {
-        let (c, a, b) = lines[i];
+        px[i] = ui_map_x(x + set.at[i]) as u16 as u32;
+        py[i] = (ui_map_y(y + set.at[i]) as u16 as u32) << 16;
+        i += 1;
+    }
+    i = 0;
+    while i < 4 {
+        let (c, e) = &set.lines[i];
         unsafe {
-            *p.add(1) = c;
-            *p.add(2) = at.wrapping_add(a);
-            *p.add(3) = at.wrapping_add(b);
+            *p.add(1) = *c;
+            *p.add(2) = px[(e[0] & 3) as usize] | py[(e[1] & 3) as usize];
+            *p.add(3) = px[(e[2] & 3) as usize] | py[(e[3] & 3) as usize];
             p = p.add(3);
         }
         i += 1;
     }
 }
 
-/// One line of a `ui_lines4` table.
-const fn edge(c: (u8, u8, u8), x0: u32, y0: u32, x1: u32, y1: u32) -> (u32, u32, u32) {
-    (
-        0x4000_0000 | (c.2 as u32) << 16 | (c.1 as u32) << 8 | c.0 as u32,
-        y0 << 16 | x0,
-        y1 << 16 | x1,
-    )
+const fn line_word(r: u32, g: u32, b: u32) -> u32 {
+    0x4000_0000 | b << 16 | g << 8 | r
 }
 
 /// The sunken bevel of a 17 pixel hotbar slot.
-static SLOT_EDGES: [(u32, u32, u32); 4] = [
-    edge((30, 30, 36), 0, 0, 16, 0),
-    edge((30, 30, 36), 0, 0, 0, 16),
-    edge((96, 96, 106), 0, 16, 16, 16),
-    edge((96, 96, 106), 16, 0, 16, 16),
-];
+static SLOT_EDGES: SlotLines = SlotLines {
+    at: [0, 16, 0, 0],
+    lines: [
+        (line_word(30, 30, 36), [0, 0, 1, 0]),
+        (line_word(30, 30, 36), [0, 0, 0, 1]),
+        (line_word(96, 96, 106), [0, 1, 1, 1]),
+        (line_word(96, 96, 106), [1, 0, 1, 1]),
+    ],
+};
 
 /// The two pixel frame around the chosen slot, from two pixels up and left of
 /// it: rows, then columns.
-const MARK: (u8, u8, u8) = (245, 245, 245);
-static MARK_ROWS: [(u32, u32, u32); 4] = [
-    edge(MARK, 1, 1, 20, 1),
-    edge(MARK, 1, 0, 20, 0),
-    edge(MARK, 1, 20, 20, 20),
-    edge(MARK, 1, 21, 20, 21),
-];
-static MARK_COLS: [(u32, u32, u32); 4] = [
-    edge(MARK, 1, 1, 1, 20),
-    edge(MARK, 0, 1, 0, 20),
-    edge(MARK, 20, 1, 20, 20),
-    edge(MARK, 21, 1, 21, 20),
-];
+const MARK: u32 = line_word(245, 245, 245);
+static MARK_ROWS: SlotLines = SlotLines {
+    at: [0, 1, 20, 21],
+    lines: [
+        (MARK, [1, 1, 2, 1]),
+        (MARK, [1, 0, 2, 0]),
+        (MARK, [1, 2, 2, 2]),
+        (MARK, [1, 3, 2, 3]),
+    ],
+};
+static MARK_COLS: SlotLines = SlotLines {
+    at: [0, 1, 20, 21],
+    lines: [
+        (MARK, [1, 1, 1, 2]),
+        (MARK, [0, 1, 0, 2]),
+        (MARK, [2, 1, 2, 2]),
+        (MARK, [3, 1, 3, 2]),
+    ],
+};
 
 /// Variable-size textured sprite (GP0 0x64). Rect primitives read their tpage
 /// from draw-mode state, so the packet leads with the material's E1 + E2 --
