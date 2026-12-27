@@ -1506,32 +1506,18 @@ fn plan(card: &mut Card<Staged<'_, JOB_FRAMES>>) -> psx_mc::Result<()> {
         let s = next[region] as usize - 1;
         need += blocks(part.len()).saturating_sub(listed_blocks(&list, n, REGION_NAMES[region][s]));
     }
-    let free = psx_mc::DATA_BLOCKS - used;
-    if free < need {
+    if psx_mc::DATA_BLOCKS - used < need {
         return Err(McError::NoSpace);
     }
-    // With room for a whole fresh copy of every file this save writes, keep
-    // the old save until the new one is complete, so a pulled card or a power
-    // cut leaves the last save readable. Only a card too full for that
-    // overwrites the old blocks in place.
-    let mut fresh = blocks(main.len());
-    if !part.is_empty() {
-        fresh += blocks(part.len());
-    }
-    let safe = free >= fresh;
+    // Free blocks first: with room for a whole fresh copy the old save stays
+    // readable until the new one is complete, so a pulled card or a power cut
+    // loses nothing. Only a card too full for that reuses the old blocks.
     let icon = crate::card_icon::grass_block();
     if !part.is_empty() {
         let s = next[region] as usize - 1;
-        crate::card_icon::write_with_icon(
-            card,
-            REGION_NAMES[region][s],
-            FILE_TITLE,
-            part,
-            &icon,
-            safe,
-        )?;
+        crate::card_icon::write_with_icon(card, REGION_NAMES[region][s], FILE_TITLE, part, &icon)?;
     }
-    crate::card_icon::write_with_icon(card, target_name, FILE_TITLE, main, &icon, safe)?;
+    crate::card_icon::write_with_icon(card, target_name, FILE_TITLE, main, &icon)?;
     unsafe { TARGET = target };
     Ok(())
 }
