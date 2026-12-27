@@ -754,12 +754,18 @@ pub fn mesh_sky_top_at(wx: i32, wz: i32) -> u8 {
 /// when the chunk has none.
 #[inline(never)]
 #[optimize(size)]
-pub fn emitter_tier_at(bx: i32, bz: i32, fx: i32, fy: i32, fz: i32) -> u16 {
-    let cx = floor_div(bx, CW);
-    let cz = floor_div(bz, CW);
-    let s = slot(cx, cz);
+pub fn emitter_tier_at(
+    at: &mut SlotCache,
+    bx: i32,
+    bz: i32,
+    fx: i32,
+    fy: i32,
+    fz: i32,
+) -> u16 {
+    let (cx, cz) = (bx >> 4, bz >> 4);
+    let s = at.slot(bx, bz);
     unsafe {
-        if !(CHUNKS[s].loaded && CHUNKS[s].cx == cx && CHUNKS[s].cz == cz) {
+        if s == NCHUNKS {
             return 0;
         }
         let n = (CHUNK_SRC_N[s] as usize).min(MAX_SOURCES);
@@ -1014,6 +1020,39 @@ const FRUSTUM_CULL: bool = true;
 #[inline]
 fn lidx(lx: usize, ly: usize, lz: usize) -> usize {
     (ly * CWU + lz) * CWU + lx
+}
+
+/// The chunk slot of the column asked about last, for reads that stay close
+/// together: finding a slot takes two divides. Only good while no chunk is
+/// loaded or dropped.
+pub struct SlotCache {
+    cx: i32,
+    cz: i32,
+    s: usize,
+}
+
+impl SlotCache {
+    pub const NEW: Self = Self {
+        cx: i32::MIN,
+        cz: i32::MIN,
+        s: NCHUNKS,
+    };
+
+    /// Slot of the chunk holding column (wx, wz), NCHUNKS when it isn't loaded.
+    #[inline(always)]
+    fn slot(&mut self, wx: i32, wz: i32) -> usize {
+        let (cx, cz) = (wx >> 4, wz >> 4);
+        if cx != self.cx || cz != self.cz {
+            let s = slot(cx, cz);
+            let here = unsafe { CHUNKS[s].loaded && CHUNKS[s].cx == cx && CHUNKS[s].cz == cz };
+            *self = Self {
+                cx,
+                cz,
+                s: if here { s } else { NCHUNKS },
+            };
+        }
+        self.s
+    }
 }
 
 #[inline]
@@ -2466,10 +2505,16 @@ fn grass_cell(s: usize, idx: usize) {
 /// It gets each block with its height, top down, off one walk of the column's
 /// runs; cells `get` answers AIR for (outside 0..64, chunk not loaded) are AIR.
 #[inline(always)]
-pub fn column_any(wx: i32, wz: i32, y0: i32, y1: i32, mut hit: impl FnMut(u8, i32) -> bool) -> bool {
-    let (cx, cz) = (wx >> 4, wz >> 4);
-    let s = slot(cx, cz);
-    if !unsafe { CHUNKS[s].loaded && CHUNKS[s].cx == cx && CHUNKS[s].cz == cz } {
+pub fn column_any(
+    at: &mut SlotCache,
+    wx: i32,
+    wz: i32,
+    y0: i32,
+    y1: i32,
+    mut hit: impl FnMut(u8, i32) -> bool,
+) -> bool {
+    let s = at.slot(wx, wz);
+    if s == NCHUNKS {
         return false;
     }
     let col = (wz & 15) as usize * CWU + (wx & 15) as usize;
@@ -2499,14 +2544,17 @@ pub fn column_any(wx: i32, wz: i32, y0: i32, y1: i32, mut hit: impl FnMut(u8, i3
 /// `get` for the cells `wy0..wy0 + out.len()` of one column, walking the
 /// column's runs once instead of once per cell.
 pub fn get_span(wx: i32, wy0: i32, wz: i32, out: &mut [u8]) {
-    let cx = floor_div(wx, CW);
-    let cz = floor_div(wz, CW);
-    let s = slot(cx, cz);
-    if !unsafe { CHUNKS[s].loaded && CHUNKS[s].cx == cx && CHUNKS[s].cz == cz } {
+    get_span_at(&mut SlotCache::NEW, wx, wy0, wz, out);
+}
+
+/// `get_span` for a caller that reads neighbouring columns.
+pub fn get_span_at(at: &mut SlotCache, wx: i32, wy0: i32, wz: i32, out: &mut [u8]) {
+    let s = at.slot(wx, wz);
+    if s == NCHUNKS {
         out.fill(AIR);
         return;
     }
-    let col = (wz - cz * CW) as usize * CWU + (wx - cx * CW) as usize;
+    let col = (wz & 15) as usize * CWU + (wx & 15) as usize;
     rle::col_span(s, col, wy0, out);
 }
 

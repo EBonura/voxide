@@ -265,7 +265,7 @@ fn get_block_i32(x: i32, y: i32, z: i32) -> u8 { get(x, y, z) }
 fn kind_of(b: u8) -> u8 { b }
 fn is_water(b: u8) -> bool { b == WATER }
 fn is_lava(b: u8) -> bool { b == LAVA }
-mod world { pub use super::{column_any, is_cross_plant}; }
+mod world { pub use super::{column_any, is_cross_plant, SlotCache}; }
 mod shape {
     #[derive(PartialEq)]
     pub enum Solid { No, Parts, Full }
@@ -386,7 +386,7 @@ fn main() {
             let (bx, by, bz) = (x >> 6, y >> 6, z >> 6);
             let (fx, fy, fz) = (bx + r.next(3) as i32 - 1, by + r.next(3) as i32 - 1, bz + r.next(3) as i32 - 1);
             let t = old_emitter_tier(bx, bz, fx, fy, fz);
-            assert_eq!(t, emitter_tier_at(bx, bz, fx, fy, fz));
+            assert_eq!(t, emitter_tier_at(&mut SlotCache::NEW, bx, bz, fx, fy, fz));
             tiers[t as usize] += 1;
         }
     }
@@ -403,12 +403,16 @@ fn column_walks_answer_as_the_cell_by_cell_versions() {
     let (world, rle, main) = (read("game/src/world.rs"), read("game/src/world/rle.rs"), read("game/src/main.rs"));
     let mut program = String::from(HARNESS);
     for f in [
-        "fn is_cross_plant(", "fn lidx(", "fn slot(", "fn column_loaded(", "fn get(",
+        "fn is_cross_plant(", "fn lidx(", "fn slot(cx: i32", "fn column_loaded(", "fn get(",
         "fn has_neighbour(", "fn has_wood_nearby(", "fn grass_tick(", "fn grass_cell(",
         "fn column_any(", "fn emitter_tier_at(",
     ] {
         program.push_str("\npub ");
         program.push_str(&source_fn(&world, f));
+    }
+    for part in ["pub struct SlotCache", "impl SlotCache"] {
+        program.push_str(&source_fn(&world, part));
+        program.push('\n');
     }
     program.push_str("\npub ");
     program.push_str(&source_fn(&main, "fn aabb_collides_dims("));

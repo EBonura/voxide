@@ -8727,13 +8727,14 @@ pub fn aabb_collides_dims(cx: i32, feet: i32, cz: i32, halfw: i32, height: i32) 
     let by1 = world_to_block_y(feet + height);
     let bz0 = world_to_block_z(cz - halfw);
     let bz1 = world_to_block_z(cz + halfw);
+    let mut at = world::SlotCache::NEW;
     let mut bx = bx0;
     while bx <= bx1 {
         let mut bz = bz0;
         while bz <= bz1 {
             // One extra layer below: a fence's collision column is 1.5 blocks tall
             // (here 2, so even the mobs' 1.5-block hop cannot clear it).
-            let hit = world::column_any(bx, bz, by0 - 1, by1, |b, by| {
+            let hit = world::column_any(&mut at, bx, bz, by0 - 1, by1, |b, by| {
                 if kind_of(b) == FENCE {
                     let top = (by + 2) * BLOCK;
                     feet < top && feet + height > by * BLOCK
@@ -12341,6 +12342,7 @@ fn render_near_block_shell(cam: &Camera, held_torch: bool) {
     // One packed-world read per cell, including a one-cell neighbour border.
     // Looking up six neighbours independently made this bounded pass 3x more
     // expensive than its triangle work on the R3000.
+    let mut at = world::SlotCache::NEW;
     let mut cells = [[[AIR; 6]; 5]; 5];
     let mut iz = 0usize;
     while iz < 5 {
@@ -12351,7 +12353,7 @@ fn render_near_block_shell(cam: &Camera, held_torch: bool) {
             let corner = (ix == 0 || ix == 4) && (iz == 0 || iz == 4);
             let (x, z) = (shell_x0 + ix as i32 - 1, shell_z0 + iz as i32 - 1);
             if !corner && regions::column_shown(x, z) {
-                world::get_span(x, cby - 3, z, &mut cells[iz][ix]);
+                world::get_span_at(&mut at, x, cby - 3, z, &mut cells[iz][ix]);
             }
             ix += 1;
         }
@@ -12457,7 +12459,7 @@ fn render_near_block_shell(cam: &Camera, held_torch: bool) {
                                 3
                             } else {
                                 torch_tier_at(fx, fy, fz)
-                                    .max(world::emitter_tier_at(bx, bz, fx, fy, fz) as usize)
+                                    .max(world::emitter_tier_at(&mut at, bx, bz, fx, fy, fz) as usize)
                             };
                             let row = unsafe {
                                 &MAT_CCMD[sky | tier << 2][0][shade_of(dir)]
@@ -12476,22 +12478,20 @@ fn render_near_block_shell(cam: &Camera, held_torch: bool) {
                                     b: ((rgb >> 16) & 0xFF) as i32,
                                 }
                             };
-                            if verdict != CELL_DROP {
-                                set_clip_cell(
-                                    make(0, 0, 0),
-                                    make(1, 16, 0),
-                                    make(2, 0, 16),
-                                    make(3, 16, 16),
-                                );
-                                emit_clipped_cell(
-                                    win,
-                                    cl_hi,
-                                    tp_hi,
-                                    false,
-                                    BLOCK / 2,
-                                    verdict == CELL_INSIDE,
-                                );
-                            }
+                            set_clip_cell(
+                                make(0, 0, 0),
+                                make(1, 16, 0),
+                                make(2, 0, 16),
+                                make(3, 16, 16),
+                            );
+                            emit_clipped_cell(
+                                win,
+                                cl_hi,
+                                tp_hi,
+                                false,
+                                BLOCK / 2,
+                                verdict == CELL_INSIDE,
+                            );
                         }
                         dir += 1;
                     }
@@ -13762,6 +13762,18 @@ fn draw_sky(cam: &Camera, day: u32, tod: u32, light: u8, horizon: (u8, u8, u8), 
         (hy + 14).clamp(0, h as i32) as i16,
         h,
     ];
+    // Colours along a band's two edges; a band's lower edge is the next one's
+    // upper edge, and every column but the ends serves two quads.
+    let edge_at = |y: i16| -> [(u8, u8, u8); SKY_COLS + 1] {
+        let mut e = col;
+        let mut c = 0usize;
+        while c <= SKY_COLS {
+            e[c] = sky_at(y as i32, col[c]);
+            c += 1;
+        }
+        e
+    };
+    let mut upper = edge_at(rows[0]);
     let mut r = 0usize;
     while r < 4 {
         let (y0, y1) = (rows[r], rows[r + 1]);
@@ -13769,18 +13781,17 @@ fn draw_sky(cam: &Camera, day: u32, tod: u32, light: u8, horizon: (u8, u8, u8), 
             r += 1;
             continue;
         }
+        let lower = edge_at(y1);
         let mut c = 0usize;
         while c < SKY_COLS {
             let x0 = (c as i32 * screen_w() as i32 / SKY_COLS as i32) as i16;
             let x1 = ((c + 1) as i32 * screen_w() as i32 / SKY_COLS as i32) as i16;
-            let top = sky_at(y0 as i32, col[c]);
-            let topr = sky_at(y0 as i32, col[c + 1]);
-            let bot = sky_at(y1 as i32, col[c]);
-            let botr = sky_at(y1 as i32, col[c + 1]);
+            let (top, topr, bot, botr) = (upper[c], upper[c + 1], lower[c], lower[c + 1]);
             ui_tri_gouraud([(x0, y0), (x1, y0), (x0, y1)], [top, topr, bot]);
             ui_tri_gouraud([(x1, y0), (x0, y1), (x1, y1)], [topr, bot, botr]);
             c += 1;
         }
+        upper = lower;
         r += 1;
     }
 
@@ -14487,7 +14498,7 @@ fn draw_hotbar(_tool: (u8, u8)) {
         let st = unsafe { STOCK.slots[j] };
         let sx = x0 + j as i16 * slot;
         rect(sx, y0, 17, 17, 54, 54, 62);
-        slot_edges(sx, y0);
+        ui_lines4(sx, y0, &SLOT_EDGES);
         if !st.is_empty() {
             draw_item_icon(sx + 1, y0 + 1, st, 128);
             if st.count != 1 && !crate::mode::creative() {
@@ -14505,25 +14516,8 @@ fn draw_hotbar(_tool: (u8, u8)) {
             }
         }
         if j == unsafe { STOCK.selected } as usize {
-            const MARK: [(u8, u8, u8); 4] = [(245, 245, 245); 4];
-            ui_lines4(
-                [
-                    (sx - 1, y0 - 1, sx + 18, y0 - 1),
-                    (sx - 1, y0 - 2, sx + 18, y0 - 2),
-                    (sx - 1, y0 + 18, sx + 18, y0 + 18),
-                    (sx - 1, y0 + 19, sx + 18, y0 + 19),
-                ],
-                MARK,
-            );
-            ui_lines4(
-                [
-                    (sx - 1, y0 - 1, sx - 1, y0 + 18),
-                    (sx - 2, y0 - 1, sx - 2, y0 + 18),
-                    (sx + 18, y0 - 1, sx + 18, y0 + 18),
-                    (sx + 19, y0 - 1, sx + 19, y0 + 18),
-                ],
-                MARK,
-            );
+            ui_lines4(sx - 2, y0 - 2, &MARK_ROWS);
+            ui_lines4(sx - 2, y0 - 2, &MARK_COLS);
         }
         j += 1;
     }
@@ -14533,7 +14527,7 @@ fn draw_hotbar(_tool: (u8, u8)) {
         let ox = x0 - 24;
         rect(ox - 2, y0 - 2, 21, 21, 24, 24, 30);
         rect(ox, y0, 17, 17, 54, 54, 62);
-        slot_edges(ox, y0);
+        ui_lines4(ox, y0, &SLOT_EDGES);
         draw_item_icon(ox + 1, y0 + 1, off, 128);
         if off.count != 1 && !crate::mode::creative() {
             draw_count(ox, y0, off.count as u16);
@@ -15119,49 +15113,78 @@ fn ui_line(x0: i16, y0: i16, x1: i16, y1: i16, r: u8, g: u8, b: u8) {
     ui_line_raw(ax, ay, bx, by, r, g, b);
 }
 
-/// Four `ui_line`s in one packet, drawn in order: the edges of a HUD slot.
+/// Four lines in one packet, drawn in order: the edges of a HUD slot. Each is
+/// (colour word, start, end) with the points as offsets from (`x`, `y`), none
+/// of them negative. Same pixels as four `ui_line`s.
 #[inline(never)]
-fn ui_lines4(l: [(i16, i16, i16, i16); 4], c: [(u8, u8, u8); 4]) {
+fn ui_lines4(x: i16, y: i16, lines: &'static [(u32, u32, u32); 4]) {
+    let mut i = 0;
     if unsafe { UI_SCALE_Q8 } != 256 || ui_offset_x() != 0 {
-        let mut i = 0;
         while i < 4 {
-            ui_line(l[i].0, l[i].1, l[i].2, l[i].3, c[i].0, c[i].1, c[i].2);
+            let (c, a, b) = lines[i];
+            ui_line(
+                x + a as i16,
+                y + (a >> 16) as i16,
+                x + b as i16,
+                y + (b >> 16) as i16,
+                c as u8,
+                (c >> 8) as u8,
+                (c >> 16) as u8,
+            );
             i += 1;
         }
         return;
     }
-    let words = 4 * LineMono::WORDS as usize;
-    let mut p = ui_alloc(words);
+    let mut p = ui_alloc(4 * LineMono::WORDS as usize);
     if p.is_null() {
         return;
     }
-    let mut i = 0;
+    // On screen, so neither half of a packed point carries into the other.
+    let at = (y as u32) << 16 | x as u32;
     while i < 4 {
-        let q = LineMono::new(l[i].0, l[i].1, l[i].2, l[i].3, c[i].0, c[i].1, c[i].2);
+        let (c, a, b) = lines[i];
         unsafe {
-            *p.add(1) = q.color_cmd;
-            *p.add(2) = q.v0;
-            *p.add(3) = q.v1;
+            *p.add(1) = c;
+            *p.add(2) = at.wrapping_add(a);
+            *p.add(3) = at.wrapping_add(b);
             p = p.add(3);
         }
         i += 1;
     }
 }
 
-/// The sunken bevel of a 17 pixel hotbar slot.
-fn slot_edges(x: i16, y: i16) {
-    const DARK: (u8, u8, u8) = (30, 30, 36);
-    const LIT: (u8, u8, u8) = (96, 96, 106);
-    ui_lines4(
-        [
-            (x, y, x + 16, y),
-            (x, y, x, y + 16),
-            (x, y + 16, x + 16, y + 16),
-            (x + 16, y, x + 16, y + 16),
-        ],
-        [DARK, DARK, LIT, LIT],
-    );
+/// One line of a `ui_lines4` table.
+const fn edge(c: (u8, u8, u8), x0: u32, y0: u32, x1: u32, y1: u32) -> (u32, u32, u32) {
+    (
+        0x4000_0000 | (c.2 as u32) << 16 | (c.1 as u32) << 8 | c.0 as u32,
+        y0 << 16 | x0,
+        y1 << 16 | x1,
+    )
 }
+
+/// The sunken bevel of a 17 pixel hotbar slot.
+static SLOT_EDGES: [(u32, u32, u32); 4] = [
+    edge((30, 30, 36), 0, 0, 16, 0),
+    edge((30, 30, 36), 0, 0, 0, 16),
+    edge((96, 96, 106), 0, 16, 16, 16),
+    edge((96, 96, 106), 16, 0, 16, 16),
+];
+
+/// The two pixel frame around the chosen slot, from two pixels up and left of
+/// it: rows, then columns.
+const MARK: (u8, u8, u8) = (245, 245, 245);
+static MARK_ROWS: [(u32, u32, u32); 4] = [
+    edge(MARK, 1, 1, 20, 1),
+    edge(MARK, 1, 0, 20, 0),
+    edge(MARK, 1, 20, 20, 20),
+    edge(MARK, 1, 21, 20, 21),
+];
+static MARK_COLS: [(u32, u32, u32); 4] = [
+    edge(MARK, 1, 1, 1, 20),
+    edge(MARK, 0, 1, 0, 20),
+    edge(MARK, 20, 1, 20, 20),
+    edge(MARK, 21, 1, 21, 20),
+];
 
 /// Variable-size textured sprite (GP0 0x64). Rect primitives read their tpage
 /// from draw-mode state, so the packet leads with the material's E1 + E2 --
