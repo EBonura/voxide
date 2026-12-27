@@ -83,7 +83,7 @@ fn card_with(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let mut card = Card::new(RamCard::new());
     card.format().unwrap();
     for (name, data) in files {
-        card.write(name, "VOXIDE DELUXE", data).unwrap();
+        card.write(name, "VOXIDE", data).unwrap();
     }
     card.validate_filesystem().unwrap();
     card.into_inner().image().to_vec()

@@ -17,7 +17,7 @@ use psx_mc::{
 /// World card file name prefix (`BESLES-00000VOXIDE01`..`99`).
 const WORLD_PREFIX: &[u8] = b"BESLES-00000VOXIDE";
 /// File title written by the game.
-const WORLD_TITLE: &str = "VOXIDE DELUXE";
+const WORLD_TITLE: &str = "VOXIDE";
 const MAGIC: &[u8; 4] = b"VOXS";
 const REGION_MAGIC: &[u8; 4] = b"VOXR";
 const REGION_HDR: usize = 12;

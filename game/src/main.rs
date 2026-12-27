@@ -1154,7 +1154,7 @@ static mut SET_SNEAK_TOGGLE: bool = false; // Circle toggles sneak instead of ho
 /// Latched sneak state for the toggle option (session only).
 static mut SNEAK_LATCH: bool = false;
 const SETTINGS_FILE: &str = "BESLES-00000VOXSET1";
-const SETTINGS_TITLE: &str = "Voxide Deluxe";
+const SETTINGS_TITLE: &str = "VoXide Settings";
 const ACT_FORWARD: usize = 0;
 const ACT_BACK: usize = 1;
 const ACT_LEFT: usize = 2;
@@ -5505,8 +5505,6 @@ fn main_menu(fb: &mut screen::Screen, font: &FontAtlas) {
         // terrain alike, the job the Minecraft logo's dark outline does.
         draw_mark_text(91, 43, "VoXide", 3, (0x20, 0x20, 0x28));
         draw_mark_text(88, 40, "VoXide", 3, (0xF4, 0xF4, 0xF4));
-        draw_mark_text(114, 70, "DELUXE", 2, (0x20, 0x20, 0x28));
-        draw_mark_text(112, 68, "DELUXE", 2, (0xE8, 0xD8, 0x80));
         if controls {
             controls::draw(&controls::Now, font);
         } else if credits != 0 {

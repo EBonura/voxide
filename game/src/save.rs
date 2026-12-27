@@ -107,7 +107,7 @@ pub(crate) fn demo_name_str(buf: &[u8; psx_mc::MAX_NAME_LEN]) -> &str {
     unsafe { core::str::from_utf8_unchecked(buf) }
 }
 /// Human-readable label shown by the console's memory-card manager.
-const FILE_TITLE: &str = "VOXIDE DELUXE";
+const FILE_TITLE: &str = "VOXIDE";
 /// Demo files' memory-card title.
 pub(crate) const DEMO_TITLE: &str = "VOXIDE DEMO";
 

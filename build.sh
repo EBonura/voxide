@@ -23,7 +23,7 @@ Options:
                         a raw .bin or cooked .iso PS1 disc image, a .cue file
                         (its first track's image is used), or an already
                         extracted 16-sector system-area file.
-  -g, --game-name NAME  Install under NAME in the game library (default: VoXide Deluxe).
+  -g, --game-name NAME  Install under NAME in the game library (default: VoXide).
   -h, --help            Show this help.
 
 Any other arguments are passed to make, e.g. GAMES_DIR=/somewhere or

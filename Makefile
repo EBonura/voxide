@@ -15,7 +15,7 @@ DIST     := $(ROOT)/dist
 CAPTURE_DIR ?= $(ROOT)/captures
 
 GAMES_DIR ?= $(HOME)/Downloads/ps1 games
-GAME_NAME ?= VoXide Deluxe
+GAME_NAME ?= VoXide
 EXE      := $(GAME)/target/$(TARGET)/release/voxide.exe
 FRONTEND ?= frontend
 PSOXIDE_LAUNCH = "$(FRONTEND)" launch
@@ -142,7 +142,7 @@ pack:
 	cd "$(MKISOPSX)" && cargo run -q --release --locked -- \
 		--exe "$(PACK_EXE)" \
 		--out "$(PACK_OUT)" \
-		--volume "VOXIDE DELUXE" \
+		--volume VOXIDE \
 		--scenes "$(ROOT)/scenes.manifest" \
 		--core-image "$(PSOXIDE)/sdk/crates/psx-core/prebuilt/psx-core.bin" \
 		$(if $(strip $(SYSTEM_AREA)),--system-area "$(strip $(SYSTEM_AREA))") \
