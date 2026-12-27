@@ -11841,6 +11841,16 @@ fn clip_cell_plane_c<'s, const P: usize>(
     if !any_outside {
         return n;
     }
+    cut_cell_plane_c::<P>(a, b, n)
+}
+
+/// `clip_cell_plane_c` for a polygon known to straddle the plane.
+#[inline(always)]
+fn cut_cell_plane_c<'s, const P: usize>(
+    a: &mut &'s mut [ClipVert; CLIP_VERT_CAP],
+    b: &mut &'s mut [ClipVert; CLIP_VERT_CAP],
+    n: usize,
+) -> usize {
     let out = clip_polygon_plane_c::<P>(a, n, b);
     if out < 3 {
         return 0;
@@ -11971,6 +11981,30 @@ struct NearGrid {
     denom: i32,
     row: &'static [u32; FOG_BANDS],
 }
+
+/// `near_pos` before its shift, so a step along the grid is an addition.
+#[inline(always)]
+fn near_raw(g: &NearGrid, u: usize, v: usize) -> [i32; 3] {
+    let (ui, vi) = (u as i32, v as i32);
+    [
+        g.base[0] + g.du[0] * ui + g.dv[0] * vi,
+        g.base[1] + g.du[1] * ui + g.dv[1] * vi,
+        g.base[2] + g.du[2] * ui + g.dv[2] * vi,
+    ]
+}
+
+#[inline(always)]
+fn near_step(p: [i32; 3], d: [i32; 3]) -> [i32; 3] {
+    [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
+}
+
+#[inline(always)]
+fn near_down(p: [i32; 3]) -> (i32, i32, i32) {
+    (p[0] >> 12, p[1] >> 12, p[2] >> 12)
+}
+
+/// No clip codes worked out yet for a cell's edge.
+const CODES_UNKNOWN: u32 = u32::MAX;
 
 /// Camera-space position of grid point (u, v) of a near face.
 #[inline(always)]
@@ -12105,7 +12139,7 @@ fn emit_clipped_cell(
     tp_hi: u32,
     blended: bool,
     depth_bias: i32,
-    inside: bool,
+    within: u32,
 ) {
     // The two polygon buffers are static scratch, not locals: as locals the
     // compiler zeroed 768 bytes per call (memset was 3% of a spawn-meadow
@@ -12130,17 +12164,26 @@ fn emit_clipped_cell(
     // first and clip only a straddled plane, so an identity clip never copies
     // the polygon. The planes are unrolled at compile time (see
     // `clip_distance_c`); the same six in the same order as before.
+    // `within` has bit k set when the caller found all four corners inside plane
+    // k (clip_code). Up to the first plane with its bit clear the polygon is
+    // still those corners, so a scan would return it untouched; that plane is
+    // the first to cut it (the caller dropped the cell if it held no corner,
+    // see cell_verdict). From there on the corners are new and get scanned.
+    let mut whole = true;
     macro_rules! plane {
         ($p:literal) => {
-            n = clip_cell_plane_c::<$p>(&mut a, &mut b, n);
+            if !whole {
+                n = clip_cell_plane_c::<$p>(&mut a, &mut b, n);
+            } else if within & (1 << $p) == 0 {
+                n = cut_cell_plane_c::<$p>(&mut a, &mut b, n);
+                whole = false;
+            }
             if n == 0 {
                 return;
             }
         };
     }
-    // The caller proved every corner inside all six planes (CELL_INSIDE): the
-    // six scans would each return the polygon untouched.
-    if !inside {
+    if within != 63 {
         plane!(0);
         plane!(1);
         plane!(2);
@@ -12430,8 +12473,8 @@ fn render_near_block_shell(cam: &Camera, held_torch: bool) {
                             }
                             let code = |i: usize| clip_code(camera[i].0, camera[i].1, camera[i].2);
                             let (k0, k1, k2, k3) = (code(0), code(1), code(2), code(3));
-                            let verdict = cell_verdict(k0 & k1 & k2 & k3, k0 | k1 | k2 | k3);
-                            if verdict == CELL_DROP {
+                            let within = k0 & k1 & k2 & k3;
+                            if cell_verdict(within, k0 | k1 | k2 | k3) == CELL_DROP {
                                 dir += 1;
                                 continue;
                             }
@@ -12490,7 +12533,7 @@ fn render_near_block_shell(cam: &Camera, held_torch: bool) {
                                 tp_hi,
                                 false,
                                 BLOCK / 2,
-                                verdict == CELL_INSIDE,
+                                within,
                             );
                         }
                         dir += 1;
@@ -12667,42 +12710,42 @@ fn emit_near_face(f: u32, side: u16, dir: usize) {
                 let mut cv = v;
                 while cv < v1 {
                     let mut cu = u;
+                    // A cell's right corners are the next one's left corners,
+                    // and one step along the row is one addition per axis.
+                    let mut at = near_raw(&grid, u, cv);
+                    let (mut cx0, mut cy0, mut cz0) = near_down(at);
+                    let (mut cx2, mut cy2, mut cz2) = near_down(near_step(at, grid.dv));
+                    let mut left = CODES_UNKNOWN;
                     while cu < u1 {
-                        let (cx0, cy0, cz0) = near_pos(&grid, cu, cv);
-                        let (cx1, cy1, cz1) = near_pos(&grid, cu + 1, cv);
-                        let (cx2, cy2, cz2) = near_pos(&grid, cu, cv + 1);
-                        let (cx3, cy3, cz3) = near_pos(&grid, cu + 1, cv + 1);
+                        at = near_step(at, grid.du);
+                        let (cx1, cy1, cz1) = near_down(at);
+                        let (cx3, cy3, cz3) = near_down(near_step(at, grid.dv));
+                        let mut right = CODES_UNKNOWN;
                         let cell_min_z = cz0.min(cz1).min(cz2).min(cz3);
                         // The bounded near shell emits these opaque source
                         // cubes authoritatively as individual faces after the
                         // greedy pass. Reject them before constructing four
                         // fully shaded vertices. Transparent terrain is not
                         // part of that shell and must still be emitted here.
-                        if !blended && cell_min_z < NEAR_BLOCK_Z && near_shell_owns(cu, cv) {
-                            cu += 1;
-                            continue;
+                        if blended || cell_min_z >= NEAR_BLOCK_Z || !near_shell_owns(cu, cv) {
+                            // Two corners' codes to a word, the lower one high.
+                            if left == CODES_UNKNOWN {
+                                left = clip_code(cx0, cy0, cz0) | clip_code(cx2, cy2, cz2) << 6;
+                            }
+                            right = clip_code(cx1, cy1, cz1) | clip_code(cx3, cy3, cz3) << 6;
+                            let (all, any) = (left & right, left | right);
+                            let within = all & (all >> 6) & 63;
+                            if cell_verdict(within, any | any >> 6) != CELL_DROP {
+                                near_vertex(&grid, cu, cv, cx0, cy0, cz0, 0, 0, CELL_TL);
+                                near_vertex(&grid, cu + 1, cv, cx1, cy1, cz1, 16, 0, CELL_TR);
+                                near_vertex(&grid, cu, cv + 1, cx2, cy2, cz2, 0, 16, CELL_BL);
+                                near_vertex(&grid, cu + 1, cv + 1, cx3, cy3, cz3, 16, 16, CELL_BR);
+                                emit_clipped_cell(win, cl_hi, tp_hi, blended, 0, within);
+                            }
                         }
-                        let (j0, j1, j2, j3) = (
-                            clip_code(cx0, cy0, cz0),
-                            clip_code(cx1, cy1, cz1),
-                            clip_code(cx2, cy2, cz2),
-                            clip_code(cx3, cy3, cz3),
-                        );
-                        let verdict = cell_verdict(j0 & j1 & j2 & j3, j0 | j1 | j2 | j3);
-                        if verdict != CELL_DROP {
-                            near_vertex(&grid, cu, cv, cx0, cy0, cz0, 0, 0, CELL_TL);
-                            near_vertex(&grid, cu + 1, cv, cx1, cy1, cz1, 16, 0, CELL_TR);
-                            near_vertex(&grid, cu, cv + 1, cx2, cy2, cz2, 0, 16, CELL_BL);
-                            near_vertex(&grid, cu + 1, cv + 1, cx3, cy3, cz3, 16, 16, CELL_BR);
-                            emit_clipped_cell(
-                                win,
-                                cl_hi,
-                                tp_hi,
-                                blended,
-                                0,
-                                verdict == CELL_INSIDE,
-                            );
-                        }
+                        (cx0, cy0, cz0) = (cx1, cy1, cz1);
+                        (cx2, cy2, cz2) = (cx3, cy3, cz3);
+                        left = right;
                         cu += 1;
                     }
                     cv += 1;
@@ -12715,8 +12758,7 @@ fn emit_near_face(f: u32, side: u16, dir: usize) {
                 near_vertex(&grid, u1, v, px1, py1, pz1, su, 0, CELL_TR);
                 near_vertex(&grid, u, v1, px2, py2, pz2, 0, sv, CELL_BL);
                 near_vertex(&grid, u1, v1, px3, py3, pz3, su, sv, CELL_BR);
-                let verdict = cell_verdict(k0 & k1 & k2 & k3, k0 | k1 | k2 | k3);
-                emit_clipped_cell(win, cl_hi, tp_hi, blended, 0, verdict == CELL_INSIDE);
+                emit_clipped_cell(win, cl_hi, tp_hi, blended, 0, k0 & k1 & k2 & k3);
             }
             u = u1;
         }
