@@ -944,6 +944,9 @@ const VOXIDE_ACTIONS: ActionMap<5> = ActionMap::new([
 ]);
 static mut SETTINGS_PROFILE: Profile<5, 0> = Profile::new(VOXIDE_ACTIONS);
 static mut SETTINGS_DIRTY: bool = false;
+/// Game flag: the tutorial is switched off. Clear means on, so older records
+/// keep it. Bit 1 is taken: earlier builds marked "controls seen" with it.
+const TUTORIAL_OFF: u8 = 1 << 2;
 static mut SETTINGS_SAVE_STATUS: &str = "";
 /// The player has been told the card is blank and pressed SAVE SETTINGS again.
 static mut SETTINGS_FORMAT_OK: bool = false;
@@ -4803,6 +4806,7 @@ fn load_shared_settings() {
         SET_LOOK_DZ = SETTINGS_PROFILE.look_deadzone as i16;
         SET_LOOK_PCT = SETTINGS_PROFILE.look_speed_percent as i32;
         SET_INVERT_Y = SETTINGS_PROFILE.invert_y();
+        TUT_ENABLED = SETTINGS_PROFILE.game_flags() & TUTORIAL_OFF == 0;
         sfx::set_volume_pct(SETTINGS_PROFILE.sfx_volume as i32);
         music::set_volume_pct(SETTINGS_PROFILE.music_volume as i32);
     }

@@ -152,6 +152,11 @@ fn toggle_tutorial() {
         if TUT_ENABLED && TUT_STEP >= TUT_DONE {
             tut_reset(); // re-enabling after a finish restarts it
         }
+        // Kept by SAVE SETTINGS, like the other preferences.
+        SETTINGS_PROFILE.set_game_flag(TUTORIAL_OFF, !TUT_ENABLED);
+        SETTINGS_DIRTY = true;
+        SETTINGS_SAVE_STATUS = "";
+        SETTINGS_FORMAT_OK = false;
     }
 }
 
