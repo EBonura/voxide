@@ -274,7 +274,7 @@ pgo-collect: psoxide
 	PSOXIDE="$(PSOXIDE)" $(PGO) collect --crate "$(GAME)" --frontend "$(FRONTEND)" \
 		--tape "$(TRAIN_TAPE)" --polls $(TRAIN_POLLS) \
 		--pack $(PGO_PACK) --launch-arg --embedded-playtest $(PGO_LAUNCH_ARGS) \
-		--out "$(PGO_PROFILE)" -- $(GAME_CARGO)
+		--out "$(PGO_PROFILE)" -- build --release --features training
 	@$(MAKE) --no-print-directory compile
 
 # The layout profile an `+order` variant places functions from, collected on

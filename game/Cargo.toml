@@ -18,6 +18,9 @@ emulator-telemetry = ["psx-telemetry/emit"]
 # One sim step per pad poll instead of one per elapsed vblank. For comparing
 # builds of different speed (PGO, layout changes) state for state; never ship.
 lockstep = []
+# The profile's training build only (make pgo-collect): no boot splash, because the unprofiled
+# image leaves its boot-only memory no room above the stack. Never ship.
+training = []
 # Headless UI captures only (src/fixture.rs): a stocked inventory and SELECT
 # to build a table/chest/furnace at the crosshair. Never ship.
 ui-fixture = []

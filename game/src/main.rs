@@ -6223,7 +6223,8 @@ fn wait_vblank() {
     feature = "block-lab",
     feature = "music-lab",
     feature = "save-lab",
-    feature = "torch-lab"
+    feature = "torch-lab",
+    feature = "training"
 )))]
 #[inline(never)]
 fn show_intro(fb: &mut screen::Screen) -> FontAtlas {
@@ -6265,10 +6266,26 @@ fn show_intro(fb: &mut screen::Screen) -> FontAtlas {
     feature = "block-lab",
     feature = "music-lab",
     feature = "save-lab",
-    feature = "torch-lab"
+    feature = "torch-lab",
+    feature = "training"
 ))]
 #[inline(never)]
 fn show_intro(_fb: &mut screen::Screen) -> FontAtlas {
+    // The training tape counts pad polls, so read the pad as often as the splash does: once
+    // before it and once in each of its 150 frames, until a press ends it.
+    #[cfg(feature = "training")]
+    {
+        let skips = |b: ButtonState| b.is_held(button::CROSS | button::CIRCLE | button::START);
+        let mut previous = poll_pad().buttons;
+        for frame in 0..150 {
+            let now = poll_pad().buttons;
+            if frame > 8 && skips(now) && !skips(previous) {
+                break;
+            }
+            previous = now;
+            wait_vblank();
+        }
+    }
     FontAtlas::upload(
         &psx_font::fonts::BASIC,
         TexturePage::new(320, 0, TextureDepth::Bit4),
