@@ -227,6 +227,7 @@ pub fn place_item(player: &Player, pick: &Pick) -> Option<(i32, i32, i32)> {
     let facing = bstate::facing_of_yaw(player.yaw);
     // The cell that carries it: lower door half, the bed's foot, the lot.
     let mut second: Option<(i32, i32, i32, u8)> = None;
+    let mut sign_face = 0;
     let mut first = match item {
         DOOR_C => {
             // A door stands on something solid and needs the cell above too.
@@ -283,6 +284,18 @@ pub fn place_item(player: &Player, pick: &Pick) -> Option<(i32, i32, i32)> {
                 return None;
             };
             bstate::make(LADDER, f)
+        }
+        SIGN => {
+            // On the ground it faces whoever set it, on a wall it faces out.
+            if !is_sturdy(hit) || ny < 0 {
+                return None;
+            }
+            sign_face = if ny > 0 {
+                (facing + 2) & 3
+            } else {
+                bstate::facing_of_step(nx, nz)? | crate::sign::WALL
+            };
+            SIGN
         }
         WIRE => {
             if !is_sturdy(get_block_i32(px, py - 1, pz)) {
@@ -355,7 +368,7 @@ pub fn place_item(player: &Player, pick: &Pick) -> Option<(i32, i32, i32)> {
         return None;
     }
     if item == SIGN {
-        let Some(slot) = crate::sign::alloc() else {
+        let Some(slot) = crate::sign::alloc(sign_face) else {
             return None;
         };
         first = bstate::sign(slot);
@@ -553,6 +566,15 @@ fn hangs_on(b: u8) -> Option<(i32, i32, i32)> {
             Some((-bstate::FDX[f], 0, -bstate::FDZ[f]))
         }
         WIRE | RAIL => Some((0, -1, 0)),
+        SIGN => {
+            let f = crate::sign::face(bstate::sign_slot(b));
+            if f & crate::sign::WALL == 0 {
+                Some((0, -1, 0))
+            } else {
+                let f = (f & 3) as usize;
+                Some((-bstate::FDX[f], 0, -bstate::FDZ[f]))
+            }
+        }
         _ => None,
     }
 }

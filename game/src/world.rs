@@ -1611,7 +1611,10 @@ fn scatter_ores(blk: &mut [u8; CHUNK_VOL], cx: i32, cz: i32) {
     let veins = if sky { &SKY_ORE_VEINS } else { &ORE_VEINS };
     let mut t = 0usize;
     while t < veins.len() {
-        let (kind, tries, span, walk) = veins[t];
+        let (kind, mut tries, span, walk) = veins[t];
+        if t == 0 && crate::mode::old_land() {
+            tries = 10; // the coal of 0.4.5; tries are seeded one by one
+        }
         let mut i = 0;
         while i < tries {
             // Three independent hashes give the seed cell; salt by ore and try.
@@ -1842,7 +1845,17 @@ fn maybe_decoration(blk: &mut [u8; CHUNK_VOL], lx: usize, lz: usize, wx: i32, wz
     // Keep meadows light: clearing ground breaks the foliage too, and every
     // popped plant is an AIR edit in the save. About one column in eight
     // (9% tall grass, 2% red flowers, 1% yellow) is plenty of decoration.
-    let plant = match hash2(wx, wz, seedx() + 500) % 100 {
+    // A world from 0.4.5 keeps the 32 in a hundred it had.
+    let mut roll = hash2(wx, wz, seedx() + 500) % 100;
+    if crate::mode::old_land() {
+        roll = match roll {
+            0..=23 => 0,
+            24..=27 => 9,
+            28..=31 => 11,
+            _ => return,
+        };
+    }
+    let plant = match roll {
         0..=8 => TALL_GRASS,
         9..=10 => FLOWER_R,
         11 => FLOWER_Y,

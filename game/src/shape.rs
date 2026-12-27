@@ -330,46 +330,47 @@ pub fn parts(b: u8, out: &mut [Part; MAX_PARTS]) -> usize {
                 );
             }
         }
-        SIGN => push(
-            out,
-            &mut n,
-            part(
-                [0, 0, 0, 16, 16, 16],
-                [
-                    tex::T_SIGN,
-                    tex::T_SIGN,
-                    tex::T_PLANK,
-                    tex::T_PLANK,
-                    tex::T_SIGN,
-                    tex::T_SIGN,
-                ],
-            ),
-        ),
+        SIGN => {
+            // Laid out for facing 0: a board on a post, or flat on the wall
+            // behind it. The words are drawn over the board (draw_sign_text).
+            let face = crate::sign::face(s);
+            if face & crate::sign::WALL != 0 {
+                let p = part([0, 4, 0, 16, 12, 2], all(tex::T_PLANK));
+                push(out, &mut n, turned(p, face));
+            } else {
+                let post = part([7, 0, 7, 9, 7, 9], all(tex::T_WOOD_SIDE));
+                let board = part([0, 7, 7, 16, 15, 9], all(tex::T_PLANK));
+                push(out, &mut n, turned(post, face));
+                push(out, &mut n, turned(board, face));
+            }
+        }
         WIRE => {
             // Only the box the crosshair aims at; dust is drawn by its own pass.
             push(out, &mut n, part([0, 0, 0, 16, 1, 16], all(NO_TILE)));
         }
         RAIL => {
-            // Two low side rails and a cross tie: opaque wood tiles, no cutout
+            // Two low iron rails on wooden ties: opaque tiles, no cutout
             // ladder texture (that made rails look like trapdoors). State 0 is
             // the legacy unoriented flat rail (drawn NS, as 1.0 did); state 1
             // is flat NS; state 2 is flat EW; states 3..6 are stepped ramps
             // ascending +Z/+X/-Z/-X.
             if s < 3 {
-                let p1 = part([2, 0, 0, 4, 2, 16], all(tex::T_WOOD_SIDE));
-                let p2 = part([12, 0, 0, 14, 2, 16], all(tex::T_WOOD_SIDE));
-                let p3 = part([0, 0, 6, 16, 2, 10], all(tex::T_PLANK));
+                let p1 = part([2, 0, 0, 4, 2, 16], all(tex::T_COBBLE));
+                let p2 = part([12, 0, 0, 14, 2, 16], all(tex::T_COBBLE));
+                let p3 = part([0, 0, 2, 16, 1, 5], all(tex::T_PLANK));
+                let p4 = part([0, 0, 10, 16, 1, 13], all(tex::T_PLANK));
                 let f = if s == 2 { 1 } else { 0 };
                 push(out, &mut n, turned(p1, f));
                 push(out, &mut n, turned(p2, f));
                 push(out, &mut n, turned(p3, f));
+                push(out, &mut n, turned(p4, f));
             } else {
                 let f = (s - 3) & 3;
                 // Laid out ascending +Z (low at z=0, high at z=16), then turned.
-                let low_l = part([2, 0, 0, 4, 4, 9], all(tex::T_WOOD_SIDE));
-                let high_l = part([2, 8, 7, 4, 12, 16], all(tex::T_WOOD_SIDE));
-                let low_r = part([12, 0, 0, 14, 4, 9], all(tex::T_WOOD_SIDE));
-                let high_r = part([12, 8, 7, 14, 12, 16], all(tex::T_WOOD_SIDE));
+                let low_l = part([2, 0, 0, 4, 4, 9], all(tex::T_COBBLE));
+                let high_l = part([2, 8, 7, 4, 12, 16], all(tex::T_COBBLE));
+                let low_r = part([12, 0, 0, 14, 4, 9], all(tex::T_COBBLE));
+                let high_r = part([12, 8, 7, 14, 12, 16], all(tex::T_COBBLE));
                 let tie = part([0, 4, 5, 16, 6, 9], all(tex::T_PLANK));
                 push(out, &mut n, turned(low_l, f));
                 push(out, &mut n, turned(low_r, f));
@@ -396,13 +397,10 @@ const fn class_of(b: u8) -> u8 {
         SLAB | STAIRS_N | STAIRS_E | STAIRS_S | STAIRS_W | DOOR_C | BED | PISTON | PISTON_HEAD => {
             SHAPE | BODY_PARTS
         }
-        TORCH | RSTORCH | LEVER | LADDER | WIRE | RAIL => SHAPE | BODY_NO,
+        TORCH | RSTORCH | LEVER | LADDER | WIRE | RAIL | SIGN => SHAPE | BODY_NO,
         // The fence stays a whole solid cell for the body (a fence is 1.5 high
         // in Java, which the player cannot jump), though it draws as a post.
         FENCE => SHAPE,
-        // A sign is a full solid cell drawn through the shape pass so its
-        // state id can carry the text slot without the greedy mesher.
-        SIGN => SHAPE,
         _ => 0,
     }
 }

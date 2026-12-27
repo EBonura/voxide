@@ -44,6 +44,14 @@ pub mod tex {
     pub const T_SIGN: u8 = 127;
 }
 
+/// Signs keep the way they face beside their words, not in the block.
+pub mod sign {
+    pub const WALL: u8 = 4;
+    pub fn face(_slot: u8) -> u8 {
+        0
+    }
+}
+
 #[path = "../../../game/src/bstate.rs"]
 pub mod bstate;
 #[path = "../../../game/src/shape.rs"]

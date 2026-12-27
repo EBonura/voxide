@@ -3621,9 +3621,11 @@ pub fn main() {
                         }
                         // The inventory survives a death, so the armour on your
                         // back goes into it, and the off hand stays.
-                        equip::take_all_off(&mut player);
                         player = spawn_player();
                         unstuck_player(&mut player);
+                        // After the move: a piece the pack has no room for
+                        // drops beside the player, not where they died.
+                        equip::take_all_off(&mut player);
                         unsafe {
                             SNEAK_LATCH = false;
                             if HAS_DEATH {
@@ -3643,7 +3645,7 @@ pub fn main() {
                             0
                         };
                     }
-                } else if pad.pressed_since(previous, button::CIRCLE) && !inv::circle_held(menu, &player) {
+                } else if pad.pressed_since(previous, button::CIRCLE) && !inv::put_back(menu, &player) {
                     if menu == MENU_CHEAT {
                         // Back on GAMEPLAY, where CHEATS was opened.
                         menu = MENU_OPTIONS;
@@ -3847,6 +3849,7 @@ pub fn main() {
                 // equips it and better never hurts (no durability here).
                 hotbar_sync(&mut player);
                 equip::sync(&mut player);
+                inv::settle_hand(&player); // before the grid: the stack may go back into it
                 grid::return_all(); // whatever the 2x2 grid held goes back when its screen closes
                 if pad.pressed_since(previous, button::R1)
                     || pad.pressed_since(previous, button::L1)
@@ -3991,6 +3994,7 @@ pub fn main() {
                             world_to_block_z(player.z),
                             world::dimension(),
                         );
+                        vehicle::leave();
                         menu = MENU_DEAD;
                         menu_sel = 0;
                         break;
@@ -4957,6 +4961,7 @@ pub fn main() {
             // Cross-sprite plants, depth-sorted into the same OT; on a scratchpad
             // stack for the same reason as the face pass (see world::FaceStack).
             unsafe { FullStack::run(|| render_plants(&cam, SIM_TICK)) };
+            draw_sign_text(&cam, &font);
             if !render_only {
                 plant_adaptive_update(unsafe { PLANT_CROSS_N });
             }
@@ -5119,6 +5124,7 @@ fn reset_session() {
     inv::inventory_open_grid();
     inv::inventory_open(AIR);
     inv::container_open(0);
+    inv::reset();
     reset_runtime_state();
 }
 
@@ -5579,7 +5585,7 @@ fn finish_world_gen(fb: &mut screen::Screen, font: &FontAtlas) {
 /// frame's UI display list, so it cannot use `mc_button`/`rect`. Same colours.
 // The yellow splash line -- in-house PS1 jokes where Mojang keeps theirs.
 // Cycles every ~10s so an idle menu shows a few.
-const SPLASHES: [&str; 36] = [
+const SPLASHES: [&str; 35] = [
     "NOW WITH 2MB OF RAM!",
     "ALSO TRY CELESTE!",
     "RUNS ON REAL HARDWARE!",
@@ -5600,7 +5606,6 @@ const SPLASHES: [&str; 36] = [
     "PROBABLY WORKS ON PS2!",
     "PRO PLUS ULTRA MAX",
     "WHAT'S THIS? A GAME FOR ANTS?",
-    "CLAUDE, PORT MINECRAFT TO THE\nPS1, MAKE NO MISTAKES",
     "WORLD EDIT LIMIT- NEVERMIND.",
     "PROBABLY PLAYABLE!",
     "99% BUG!",
@@ -7216,6 +7221,7 @@ fn load_game(
 fn enter_dimension(dim: u8, bx: i32, bz: i32, fb: &mut screen::Screen, font: &FontAtlas) {
     settle_gpu();
     music::jukebox_stop();
+    vehicle::leave(); // it stays behind in its own dimension
     loading::set_kind(match dim {
         world::DIM_INFERNO => loading::Kind::Inferno,
         world::DIM_VOID => loading::Kind::Void,
@@ -9819,107 +9825,53 @@ fn render_mob(cam: &Camera, m: mob::MobView, count: &mut usize) {
         let leg_h = h * 3 / 8; // Java bipeds are 0.375 legs, not 0.45
         let lw = hw / 2;
         let sw = if legs { gait(m.walk, hw, false) } else { 0 };
-        if legs {
-            // Swing along the facing axis, the two legs in antiphase.
-            let (ax, az) = (fx * sw, fz * sw);
-            let (bx, bz) = (-ax, -az);
-            emit_box(
-                cam,
-                x - hw + ax,
-                y,
-                z - lw + az,
-                x + ax,
-                y + leg_h,
-                z + lw + az,
-                legc,
-                count,
-            );
-            emit_box(
-                cam,
-                x + bx,
-                y,
-                z - lw + bz,
-                x + hw + bx,
-                y + leg_h,
-                z + lw + bz,
-                legc,
-                count,
-            );
-        }
         let body_y0 = if legs { y + leg_h } else { y };
         let body_y1 = y + h * 13 / 16;
-        if m.priming || m.hurt || m.charged || !mob_body_textured(m.kind) {
-            emit_box(
-                cam,
-                x - hw,
-                body_y0,
-                z - lw,
-                x + hw,
-                body_y1,
-                z + lw,
-                base,
-                count,
-            );
-        } else {
-            emit_body_box(
-                cam,
-                x - hw,
-                body_y0,
-                z - lw,
-                x + hw,
-                body_y1,
-                z + lw,
-                face,
-                count,
-            );
-        }
         // Arms. A zombie holds them straight out forward, which IS the zombie
         // read; everyone else hangs them at the sides and swings them against
         // the legs. Six quads a mob at 215 primitives a frame is nothing.
         let aw = hw / 3;
         let arm_y1 = body_y1 - h / 16;
         let arm_y0 = arm_y1 - h * 5 / 16;
-        if m.kind != mob::SAPPER {
-            let zom = m.kind == mob::ZOMBIE;
-            let (ox, oz) = if zom { (fx * hw, fz * hw) } else { (0, 0) };
-            let asw = if zom { 0 } else { -sw };
-            emit_box(
-                cam,
-                x - hw - aw * 2 + ox,
-                arm_y0,
-                z - aw + oz + fz * asw,
-                x - hw + ox,
-                arm_y1,
-                z + aw + oz + fz * asw,
-                legc,
-                count,
+        let zom = m.kind == mob::ZOMBIE;
+        let mut s = -1;
+        while s <= 1 {
+            if legs {
+                // Swing along the facing axis, the two legs in antiphase.
+                emit_facing_box(
+                    cam, x, z, fx, fz,
+                    -s * sw, s * lw,
+                    lw, lw,
+                    y, y + leg_h,
+                    legc, count,
+                );
+            }
+            emit_facing_box(
+                cam, x, z, fx, fz,
+                if zom { hw } else { s * sw }, s * (hw + aw),
+                aw, aw,
+                arm_y0, arm_y1,
+                legc, count,
             );
-            emit_box(
-                cam,
-                x + hw + ox,
-                arm_y0,
-                z - aw + oz - fz * asw,
-                x + hw + aw * 2 + ox,
-                arm_y1,
-                z + aw + oz - fz * asw,
-                legc,
-                count,
-            );
+            s += 2;
         }
-        let hh = hw * 3 / 4;
-        emit_face_box(
-            cam,
-            x - hh,
-            body_y1,
-            z - hh,
-            x + hh,
-            y + h,
-            z + hh,
-            base,
-            face,
-            fdir,
-            m,
+        // The body is wide across the way it faces, not along the map.
+        emit_facing_body(
+            cam, x, z, fx, fz,
+            0, 0,
+            lw, hw,
+            body_y0, body_y1,
+            base, face,
+            flash || !mob_body_textured(m.kind),
             count,
+        );
+        let hh = hw * 3 / 4;
+        emit_facing_head(
+            cam, x, z, fx, fz,
+            0, 0,
+            hh, hh,
+            body_y1, y + h,
+            base, face, fdir, m, count,
         );
     } else if m.kind == mob::SAPPER {
         // Creeper silhouette: four short corner legs, a tall trunk and a big
@@ -10786,8 +10738,112 @@ fn emit_shape(cam: &Camera, blk: u8, wx: i32, wy: i32, wz: i32) {
                 d += 1;
             }
         }
-        emit_part(cam, &ps[i], wx, wy, wz);
+        // A rail lies on the ground like dust does, so it sorts in front of
+        // it; its two iron rails go over the wooden ties.
+        let bias = match kind_of(blk) {
+            RAIL if ps[i].tile[2] == tex::T_COBBLE => 48,
+            RAIL => 40,
+            _ => 0,
+        };
+        emit_part(cam, &ps[i], wx, wy, wz, bias);
         i += 1;
+    }
+    if bstate::is_sign(blk) {
+        let (dx, dz) = (cam.x - wx - BLOCK / 2, cam.z - wz - BLOCK / 2);
+        let d = dx * dx + dz * dz;
+        unsafe {
+            if d < SIGN_NEAR.0 {
+                SIGN_NEAR = (d, wx, wy, wz, bstate::sign_slot(blk));
+            }
+        }
+    }
+}
+
+/// How far off a sign's words are drawn, squared: past this they are smears.
+const SIGN_READ: i32 = (4 * BLOCK) * (4 * BLOCK);
+/// The nearest sign drawn this frame: distance squared, cell corner, slot.
+static mut SIGN_NEAR: (i32, i32, i32, i32, u8) = (SIGN_READ, 0, 0, 0, 0);
+
+/// The words on the nearest sign, on its board and sorted with the world. One
+/// sign a frame: 64 letters are as much as the packet pool should give it.
+#[inline(never)]
+#[optimize(size)]
+fn draw_sign_text(cam: &Camera, font: &FontAtlas) {
+    let (d, wx, wy, wz, slot) =
+        unsafe { core::mem::replace(&mut *(&raw mut SIGN_NEAR), (SIGN_READ, 0, 0, 0, 0)) };
+    if d >= SIGN_READ {
+        return;
+    }
+    let face = sign::face(slot);
+    let f = (face & 3) as usize;
+    let (fx, fz) = (bstate::FDX[f], bstate::FDZ[f]);
+    // The board's front, from the middle of the cell (shape.rs), and its top.
+    let (out, top) = if face & sign::WALL != 0 { (-23, 46) } else { (5, 58) };
+    let (cx, cz) = (wx + BLOCK / 2 + fx * out, wz + BLOCK / 2 + fz * out);
+    if (cam.x - cx) * fx + (cam.z - cz) * fz <= 0 {
+        return; // seen from behind
+    }
+    let mut line = 0;
+    while line < sign::LINES {
+        let text = sign::line(slot, line);
+        let n = text.len() as i32;
+        let y1 = wy + top - line as i32 * 7;
+        line += 1;
+        if n == 0 {
+            continue;
+        }
+        // Letters are 3.5 units wide and 6 high, centred on the board.
+        let (hx, hz) = (fz * n * 7 / 4, -fx * n * 7 / 4);
+        let Some(q) = project_quad_gte(
+            cam,
+            &[
+                (cx - hx, y1, cz - hz),
+                (cx + hx, y1, cz + hz),
+                (cx - hx, y1 - 6, cz - hz),
+                (cx + hx, y1 - 6, cz + hz),
+            ],
+        ) else {
+            continue;
+        };
+        if quad_exploded(&q) || off_screen(&q) {
+            continue;
+        }
+        let depth = (q[0].z + q[1].z + q[2].z + q[3].z) >> 2;
+        let at = |a: usize, i: i32| {
+            let (p, r) = (&q[a], &q[a + 1]);
+            xy(
+                (p.x as i32 + (r.x as i32 - p.x as i32) * i / n) as i16,
+                (p.y as i32 + (r.y as i32 - p.y as i32) * i / n) as i16,
+            )
+        };
+        let mut mode = 0;
+        let _ = font.emit_text_packets(0, 0, text, (24, 20, 16), |w: &[u32]| {
+            if w.len() != 4 {
+                mode = w[0] & 0x9FF;
+                return ui_packet(w);
+            }
+            // The sink's x is 8 pixels a letter: which letter this is.
+            let i = (w[1] & 0xFFFF) as i32 / 8;
+            let (uv, clut) = (w[2] & 0xFFFF, w[2] & 0xFFFF_0000);
+            ui_packet(&[
+                packet::TEXTURED_QUAD | (w[0] & 0xFF_FFFF),
+                at(0, i),
+                uv | clut,
+                at(0, i + 1),
+                (uv + 8) | (mode << 16),
+                at(2, i),
+                uv + 0x800,
+                at(2, i + 1),
+                uv + 0x808,
+            ])
+        });
+        unsafe {
+            let arena = RENDER_ARENA;
+            ui_flush(
+                &mut (*core::ptr::addr_of_mut!(OT))[arena],
+                depth_slot((depth - 24).max(NEAR_Z)),
+            );
+        }
     }
 }
 
@@ -10806,12 +10862,12 @@ fn turned_uv(u: (u8, u8), v: (u8, u8), t: u8) -> [(u8, u8); 4] {
 
 /// One box of a shape: each face that points at the camera.
 #[inline(never)]
-fn emit_part(cam: &Camera, p: &shape::Part, wx: i32, wy: i32, wz: i32) {
+fn emit_part(cam: &Camera, p: &shape::Part, wx: i32, wy: i32, wz: i32, bias: i32) {
     let mut dir = 0usize;
     while dir < 6 {
         let tile = p.tile[dir];
         if tile != shape::NO_TILE {
-            emit_part_face(cam, p, dir, wx, wy, wz);
+            emit_part_face(cam, p, dir, wx, wy, wz, bias);
         }
         dir += 1;
     }
@@ -10819,7 +10875,16 @@ fn emit_part(cam: &Camera, p: &shape::Part, wx: i32, wy: i32, wz: i32) {
 
 /// One face of a box, if the camera is on its side of it, cut from its tile.
 #[inline(never)]
-fn emit_part_face(cam: &Camera, p: &shape::Part, dir: usize, wx: i32, wy: i32, wz: i32) {
+#[allow(clippy::too_many_arguments)]
+fn emit_part_face(
+    cam: &Camera,
+    p: &shape::Part,
+    dir: usize,
+    wx: i32,
+    wy: i32,
+    wz: i32,
+    bias: i32,
+) {
     let [bx0, by0, bz0, bx1, by1, bz1] = p.b;
     let (x0, y0, z0) = (
         wx + bx0 as i32 * 4,
@@ -10881,7 +10946,7 @@ fn emit_part_face(cam: &Camera, p: &shape::Part, dir: usize, wx: i32, wy: i32, w
     } else {
         face_tint(dir)
     };
-    push_world_quad(cam, &verts, uvs, tile, tint, 0);
+    push_world_quad(cam, &verts, uvs, tile, tint, bias);
 }
 
 /// One textured world quad into the plant pool and the OT, `bias` units nearer
@@ -11313,6 +11378,30 @@ pub(crate) fn spawn_player_drop(player: &Player, drop: inventory::ItemStack, see
     )
 }
 
+/// Every drop slot is taken: add `st` to a lying stack of the same item and
+/// bring that stack to (wx, wy, wz), so nothing is lost.
+#[inline(never)]
+#[optimize(size)]
+fn join_drop(st: inventory::ItemStack, wx: i32, wy: i32, wz: i32) -> bool {
+    let mut i = 0usize;
+    while i < MAX_DROPS {
+        unsafe {
+            if DROP_ITEM[i] == st.item && DROP_DUR[i] == 0 && DROP_FLY[i] == 0 && st.durability == 0
+            {
+                DROP_N[i] = DROP_N[i].saturating_add(st.count as u16);
+                DROP_X[i] = wx << 2;
+                DROP_Y[i] = wy << 2;
+                DROP_Z[i] = wz << 2;
+                DROP_AGE[i] = 0;
+                DROP_REST[i] = false;
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
 /// Drop overflow from a full player inventory on the ground at the player's
 /// current position (split into normal max-size stacks).
 #[optimize(size)]
@@ -11337,7 +11426,9 @@ pub(crate) fn drop_overflow_item(item: u8, n: u16, durability: u16) {
         } else {
             inventory::ItemStack::new(item, take)
         };
-        if !spawn_stack_drop(px, py + EYE_HEIGHT - 8, pz, st, seed, 0, 12, 0) {
+        if !spawn_stack_drop(px, py + EYE_HEIGHT - 8, pz, st, seed, 0, 12, 0)
+            && !join_drop(st, px, py + EYE_HEIGHT - 8, pz)
+        {
             break;
         }
         left -= take as u16;
@@ -15373,12 +15464,25 @@ fn menu_panel() {
 /// A rounded dark pill with a button glyph in its PlayStation tint, the
 /// console-edition control-hint look. Returns the x just past the pill.
 fn ui_badge(font: &FontAtlas, x: i16, y: i16, key: &str, tint: (u8, u8, u8)) -> i16 {
-    let w = key.len() as i16 * 8 + 7;
+    // The shapes the font has no letter for, as corners in the pill.
+    let shape: &[(i16, i16)] = match key {
+        "/\\" => &[(7, 0), (11, 7), (3, 7), (7, 0)],
+        "[]" => &[(4, 0), (10, 0), (10, 7), (4, 7), (4, 0)],
+        _ => &[],
+    };
+    let cells = if shape.is_empty() { key.len() as i16 } else { 1 };
+    let w = cells * 8 + 7;
     // Two stacked rects, each 1px shy of the other's corners: rounded enough
     // at 8px glyph scale.
     rect(x + 1, y - 2, w - 2, 12, 0x22, 0x22, 0x22);
     rect(x, y - 1, w, 10, 0x22, 0x22, 0x22);
-    ui_text(font, x + 4, y, key, tint);
+    for l in shape.windows(2) {
+        let (a, b) = (l[0], l[1]);
+        ui_line(x + a.0, y + a.1, x + b.0, y + b.1, tint.0, tint.1, tint.2);
+    }
+    if shape.is_empty() {
+        ui_text(font, x + 4, y, key, tint);
+    }
     x + w
 }
 
@@ -15603,7 +15707,7 @@ fn draw_all_hud(font: &FontAtlas, player: Player, menu: u8, tool: (u8, u8)) {
         draw_food(player.food);
     }
     draw_hud(font, player);
-    if menu == 0 {
+    if menu == 0 && coords_enabled() {
         draw_chunk_label(font, &player);
     }
 }
@@ -16824,26 +16928,26 @@ fn block_name(block: u8) -> &'static str {
         FIRE => "FIRE",
         OBSIDIAN => "OBSIDIAN",
         CINDERSTONE => "CINDER",
-        SINK_SAND => "SINKSAND",
-        LUMISTONE => "LUMISTN",
+        SINK_SAND => "SINK SAND",
+        LUMISTONE => "LUMISTONE",
         PORTAL => "PORTAL",
-        FLINT_STEEL => "FLINT",
-        EMBER_CAP => "EMBERCAP",
+        FLINT_STEEL => "FLINT AND STEEL",
+        EMBER_CAP => "EMBER CAP",
         BOTTLE => "BOTTLE",
-        POTION_AWKWARD => "AWKWARD",
-        POTION_SPEED => "SPEED",
-        POTION_STRENGTH => "STRENGTH",
-        POTION_REGEN => "REGEN",
-        POTION_FIRE => "FIRERES",
-        VOID_STONE => "VOIDROCK",
+        POTION_AWKWARD => "AWKWARD POTION",
+        POTION_SPEED => "SPEED POTION",
+        POTION_STRENGTH => "STRENGTH POTION",
+        POTION_REGEN => "HEALING POTION",
+        POTION_FIRE => "FIREPROOF POTION",
+        VOID_STONE => "VOID ROCK",
         VOID_PORTAL => "VOIDPORT",
-        VOID_EYE => "EYE",
+        VOID_EYE => "VOID EYE",
         STRING => "STRING",
-        SUGAR_CANE => "CANE",
-        VOID_PEARL => "PEARL",
-        EMBER_ROD => "EMBERROD",
-        WAILER_TEAR => "TEAR",
-        MAGMA_PASTE => "MAGMA",
+        SUGAR_CANE => "SUGAR CANE",
+        VOID_PEARL => "VOID PEARL",
+        EMBER_ROD => "EMBER ROD",
+        WAILER_TEAR => "WAILER TEAR",
+        MAGMA_PASTE => "MAGMA PASTE",
         STAIRS_N | STAIRS_E | STAIRS_S | STAIRS_W => "STAIRS",
         FENCE => "FENCE",
         COAL_ORE => "COAL",
@@ -16859,7 +16963,7 @@ fn block_name(block: u8) -> &'static str {
         CRAFT_TABLE => "CRAFT TABLE",
         FURNACE => "FURNACE",
         BED => "BED",
-        WIRE => "WIRE",
+        WIRE => "REDSTONE",
         TORCH => "TORCH",
         PISTON | PISTON_HEAD => "PISTON",
         TNT => "TNT",
@@ -16870,14 +16974,14 @@ fn block_name(block: u8) -> &'static str {
         ARROW => "ARROW",
         LADDER => "LADDER",
         BUCKET => "BUCKET",
-        WATER_BUCKET => "WATERBKT",
-        LAVA_BUCKET => "LAVABKT",
+        WATER_BUCKET => "WATER BUCKET",
+        LAVA_BUCKET => "LAVA BUCKET",
         BONE => "BONE",
         BONEMEAL => "BONEMEAL",
-        FISHING_ROD => "ROD",
+        FISHING_ROD => "FISHING ROD",
         COBBLE => "COBBLE",
         ENCHANT => "ENCHANT",
-        IRON_INGOT => "INGOT",
+        IRON_INGOT => "IRON INGOT",
         PLANK => "PLANK",
         STICK => "STICK",
         SAPLING => "SAPLING",
@@ -16885,11 +16989,11 @@ fn block_name(block: u8) -> &'static str {
         COOKED_MEAT => "STEAK",
         RAW_FISH => "RAW FISH",
         BOAT => "BOAT",
-        MINECART => "CART",
+        MINECART => "MINECART",
         RAIL => "RAIL",
         GUNPOWDER => "POWDER",
         DOOR_C => "DOOR",
-        RSTORCH => "RSTORCH",
+        RSTORCH => "REDSTONE TORCH",
         LEVER => "LEVER",
         CACTUS => "CACTUS",
         CLAY => "CLAY",
@@ -17349,7 +17453,9 @@ fn furn_tick() {
         unsafe {
             if FURN_USED[i] && FURN_IN_N[i] > 0 && FURN_FUEL[i] >= FUEL_PER_SMELT {
                 let r = smelt_result(FURN_IN[i]);
-                if r != AIR && (FURN_OUT[i] == AIR || FURN_OUT[i] == r) {
+                // A full output slot stops the furnace, as in Java (old demos ran without a limit).
+                let room = FURN_OUT_N[i] < inventory::MAX_STACK as u16 || legacy::active();
+                if r != AIR && (FURN_OUT[i] == AIR || (FURN_OUT[i] == r && room)) {
                     FURN_PROG[i] += 1;
                     if FURN_PROG[i] >= SMELT_TIME {
                         FURN_PROG[i] = 0;
