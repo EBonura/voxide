@@ -574,12 +574,13 @@ pub fn draw(ink: &dyn Ink, font: &FontAtlas) {
         }
         j += 1;
     }
-    if page == Page::Pause {
+    // One line under the list: the outcome of the last card operation (in the
+    // edits bar's place), else the rule that a changed value is only kept by
+    // SAVE SETTINGS.
+    let msg = unsafe { OPT_MSG };
+    if page == Page::Pause && msg.is_empty() {
         draw_edits_bar(ink, font);
     }
-    // One line under the list: the outcome of the last card operation, else
-    // the rule that a changed value is only kept by SAVE SETTINGS.
-    let msg = unsafe { OPT_MSG };
     let line = if !msg.is_empty() {
         msg
     } else if tree::holds_settings(page) {
