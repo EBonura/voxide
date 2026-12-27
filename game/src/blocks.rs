@@ -496,6 +496,8 @@ pub fn mirror_double_door_partner(x: i32, y: i32, z: i32, facing: u8, hinge: boo
 }
 
 /// Open or close the door that has a half at (x, y, z): both halves.
+#[inline(never)]
+#[optimize(size)]
 pub fn set_door(x: i32, y: i32, z: i32, open: bool) {
     let b = get_block_i32(x, y, z);
     if !bstate::is_door(b) || bstate::door_open(b) == open {

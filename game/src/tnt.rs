@@ -345,6 +345,8 @@ fn detonate_at(x: i32, y: i32, z: i32, skip: usize) -> bool {
 /// A blast's sound, smoke and its hit on the mobs, the player, other primed
 /// TNT and dropped items. Every entity is judged against the world as it is
 /// now, before any block of this blast breaks.
+#[inline(never)]
+#[optimize(size)]
 pub fn explosion_effects(x: i32, y: i32, z: i32, power: i32, skip: usize) {
     sfx::explode();
     // A fireball's orange and white at the core, then the dust and smoke.

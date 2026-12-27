@@ -998,7 +998,7 @@ const Z_GRID: usize = 5;
 const Z_OUT: usize = 6;
 const AX: i16 = 16;
 const AY: i16 = 42;
-const OFF_SX: i16 = 98;
+const OFF_SX: i16 = 96;
 const OFF_SY: i16 = 96;
 const WX: i16 = 124;
 const WY: i16 = 92;
@@ -1006,7 +1006,7 @@ const SX0: i16 = 16;
 const SY0: i16 = 126;
 const STOCK_N: usize = 8;
 /// The 2x2 grid's top-left cell and its output slot.
-const GX: i16 = 216;
+const GX: i16 = 220;
 const GY: i16 = 54;
 const OUT_X: i16 = 274;
 const OUT_Y: i16 = 63;
@@ -1601,6 +1601,15 @@ fn shown(st: ItemStack) -> ItemStack {
     }
 }
 
+/// Where the strip's text starts: past the icon, or at the edge without one.
+fn text_x(item: u8) -> i16 {
+    if item == AIR {
+        22
+    } else {
+        42
+    }
+}
+
 /// The strip's second line: the note if there is one.
 #[inline(never)]
 #[optimize(size)]
@@ -1723,7 +1732,7 @@ fn draw_tab(font: &FontAtlas, player: &Player) {
     }
     second_line(
         font,
-        42,
+        text_x(st.item),
         148,
         if s.holding {
             "CHOOSE A SLOT. O PUTS IT BACK"
@@ -1797,15 +1806,15 @@ fn draw_player_page(font: &FontAtlas, p: &Player) {
     }
 
     // The figure, in a dark box, with the off hand beside it.
-    mc_slot(AX + 22, AY, 52, 4 * SLOT - 2);
-    equip::draw_figure(AX + 32, AY + 4, p);
+    mc_slot(AX + 22, AY, 48, 4 * SLOT - 2);
+    equip::draw_figure(AX + 30, AY + 4, p);
     slot(OFF_SX, OFF_SY);
     draw_stack(OFF_SX, OFF_SY, unsafe { STOCK.offhand });
-    ui_text(font, OFF_SX - 7, OFF_SY - 20, "OFF", MC_INK);
+    ui_text(font, OFF_SX - 3, OFF_SY - 20, "OFF", MC_INK);
     ui_text(font, OFF_SX - 7, OFF_SY - 10, "HAND", MC_INK);
 
     // Armour: Java's pips (two defense points each), defense and toughness,
-    // and how much of a hit it takes away.
+    // and how much of a hit of ten it takes away.
     let (pts, tough) = armor_points(p);
     let fill = if diamond { (28, 150, 160) } else { (84, 88, 104) };
     let mut j = 0i16;
@@ -1819,12 +1828,12 @@ fn draw_player_page(font: &FontAtlas, p: &Player) {
         j += 1;
     }
     stat(font, AY + 10, "DEFENSE", pts, "");
-    stat(font, AY + 20, "TOUGHNESS", tough, "");
-    stat(font, AY + 30, "DAMAGE -", 100 - armored(100, p), "%");
+    stat(font, AY + 19, "TOUGHNESS", tough, "");
+    stat(font, AY + 28, "DAMAGE -", (10 - armored(10, p)) * 10, "%");
 
     // The 2x2 crafting grid, its arrow and the output slot.
     ui_text(font, GX, AY + 1, "CRAFT", MC_INK);
-    ui_text(font, OUT_X - 14, AY + 11, "MAKES", MC_INK);
+    ui_text(font, OUT_X - 10, AY + 1, "MAKES", MC_INK);
     let mut c = 0;
     while c < 4 {
         let (x, y) = (GX + (c % 2) as i16 * SLOT, GY + (c / 2) as i16 * SLOT);
@@ -1832,7 +1841,7 @@ fn draw_player_page(font: &FontAtlas, p: &Player) {
         draw_stack(x, y, get_src(Src::Grid(c)));
         c += 1;
     }
-    ui_text(font, OUT_X - 18, OUT_Y + 4, ">", MC_INK);
+    ui_text(font, OUT_X - 13, OUT_Y + 4, ">", MC_INK);
     slot(OUT_X, OUT_Y);
     let made = grid::output();
     if let Some((out, qty)) = made {
@@ -1883,7 +1892,7 @@ fn draw_player_page(font: &FontAtlas, p: &Player) {
         }
         n += 1;
     }
-    ui_text(font, SX0 + 8 * SLOT + 6, SY0 + 5, "IN YOUR PACK", MC_INK);
+    ui_text(font, SX0 + 8 * SLOT + 6, SY0 + 5, "ARMOR IN PACK", MC_INK);
 
     // Info strip: the thing under the cursor and what X does there.
     mc_slot(16, 148, 288, 26);
@@ -1916,12 +1925,13 @@ fn draw_player_page(font: &FontAtlas, p: &Player) {
     };
     let st = shown(st);
     if st.is_empty() {
-        ui_text(font, 40, 151, l1, LABEL);
+        ui_text(font, 22, 151, l1, LABEL);
     } else {
         draw_icon(20, 153, st.item, 128);
         let _ = name_line(font, 40, 151, st);
     }
-    second_line(font, 40, 162, if s.holding { "O PUTS IT BACK" } else { l2 });
+    let x = if st.is_empty() { 22 } else { 40 };
+    second_line(font, x, 162, if s.holding { "O PUTS IT BACK" } else { l2 });
 
     prompt_bar(font, 181, s, "TAB", "", "");
 
@@ -2005,7 +2015,7 @@ pub fn draw_chest(font: &FontAtlas, idx: usize, player: &Player) {
     }
     second_line(
         font,
-        42,
+        text_x(st.item),
         148,
         if s.holding {
             "O PUTS IT BACK"
@@ -2114,13 +2124,13 @@ pub fn draw_furnace(font: &FontAtlas, idx: usize, player: &Player) {
             ui_text(font, 42 + 12 * 8, 148, block_name(smelt_result(st.item)), GREY);
         }
     } else if src == Src::FurnFuel {
-        ui_text(font, 42, 134, "FUEL", LABEL);
-        let end = draw_halves(font, 42, 148, fuel);
+        ui_text(font, 22, 134, "FUEL", LABEL);
+        let end = draw_halves(font, 22, 148, fuel);
         ui_text(font, end + 8, 148, "SMELTS LEFT", GREY);
     } else {
         second_line(
             font,
-            42,
+            22,
             148,
             if s.zone == Zone::MineFurnace {
                 "NOTHING TO SMELT OR BURN"

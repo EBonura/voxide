@@ -2483,6 +2483,8 @@ fn armored(raw: i32, p: &Player) -> i32 {
 /// ticks of invulnerability, a weaker or equal hit inside them does nothing,
 /// and a stronger one deals only the difference. `raw` is before armour, as in
 /// Java; `armoured` routes it through `armored`. Returns the health taken.
+#[inline(never)]
+#[optimize(size)]
 fn take_hit(p: &mut Player, raw: i32, armoured: bool) -> i32 {
     if raw <= 0 || crate::mode::creative() {
         return 0;
@@ -4990,7 +4992,10 @@ pub fn main() {
             picklab::look(&player);
             #[cfg(feature = "pick-lab")]
             picklab::record(frame, &pick, target.map_or(-1, |t| t as i32), mine_progress);
-            draw_pick_outline(&cam, pick);
+            // A boat or cart in the way is what the buttons would act on.
+            if vehicle::near_pick(&pick, world::dimension()).is_none() {
+                draw_pick_outline(&cam, pick);
+            }
             // Minecraft puts the destroy stage ON the block you are hitting. Ours
             // only had an 18px bar under the crosshair, which is nearly subliminal at
             // 320x240 and keeps your eye off the block.
@@ -6391,6 +6396,8 @@ fn mark_glyph(ch: u8) -> [u8; 8] {
     }
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn draw_mark_text(x: i16, y: i16, text: &str, scale: i16, color: (u8, u8, u8)) {
     for (glyph_index, ch) in text.bytes().enumerate() {
         let rows = mark_glyph(ch);
@@ -6422,6 +6429,8 @@ fn draw_mark_text(x: i16, y: i16, text: &str, scale: i16, color: (u8, u8, u8)) {
     }
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn spawn_player() -> Player {
     let (mut sx, mut sz) = unsafe { (RESPAWN_BX, RESPAWN_BZ) }; // bed if slept, else world spawn
                                                                 // At the default spawn, search outward for open lowland (not a peak/ocean) so
@@ -7393,6 +7402,7 @@ fn world_tick(player: &mut Player, dwell: &mut u16, n: u32) -> bool {
 /// owns moving the player and giving them somewhere to stand.
 /// True when the player has stood in portal sheet long enough to travel.
 #[inline(never)]
+#[optimize(size)]
 fn portal_tick(player: &Player, dwell: &mut u16) -> bool {
     let bx = world_to_block_x(player.x);
     let bz = world_to_block_z(player.z);
@@ -8830,6 +8840,9 @@ fn emit_box(
     emit_box_masked(cam, x0, y0, z0, x1, y1, z1, base, count, 0x3F);
 }
 
+/// Units nearer the flat boxes sort than they are: a cart's, over its rails.
+static mut BOX_BIAS: i32 = 0;
+
 /// emit_box with a direction bitmask (bit d = draw dir d); mob heads mask out
 /// the +Z front (bit 4) because it wears a textured FACE quad instead.
 #[allow(clippy::too_many_arguments)]
@@ -8906,8 +8919,8 @@ fn emit_box_masked(
                     (base.1 as u32 * s / 128) as u8,
                     (base.2 as u32 * s / 128) as u8,
                 );
-                let depth = (p0.z + p1.z + p2.z + p3.z) >> 2;
-                let slot = depth_slot(depth);
+                let depth = ((p0.z + p1.z + p2.z + p3.z) >> 2) - unsafe { BOX_BIAS };
+                let slot = depth_slot(depth.max(NEAR_Z));
                 let packet = QuadFlat::new(
                     [(p0.x, p0.y), (p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y)],
                     col.0,
@@ -10760,7 +10773,7 @@ fn emit_shape(cam: &Camera, blk: u8, wx: i32, wy: i32, wz: i32) {
 }
 
 /// How far off a sign's words are drawn, squared: past this they are smears.
-const SIGN_READ: i32 = (4 * BLOCK) * (4 * BLOCK);
+const SIGN_READ: i32 = (6 * BLOCK) * (6 * BLOCK);
 /// The nearest sign drawn this frame: distance squared, cell corner, slot.
 static mut SIGN_NEAR: (i32, i32, i32, i32, u8) = (SIGN_READ, 0, 0, 0, 0);
 
@@ -10783,24 +10796,38 @@ fn draw_sign_text(cam: &Camera, font: &FontAtlas) {
     if (cam.x - cx) * fx + (cam.z - cz) * fz <= 0 {
         return; // seen from behind
     }
+    // Letters as large as the text leaves room for on the 56 by 28 units of
+    // the board: `wide` in quarter units, the lines used centred on it.
+    let (mut rows, mut long) = (1, 1);
+    let mut line = 0;
+    while line < sign::LINES {
+        let n = sign::line(slot, line).len() as i32;
+        if n > 0 {
+            rows = line as i32 + 1;
+            long = long.max(n);
+        }
+        line += 1;
+    }
+    let pitch = (28 / rows).min(14);
+    let wide = (224 / long).min(pitch * 3);
+    let high = (pitch - 1).min(wide / 2);
     let mut line = 0;
     while line < sign::LINES {
         let text = sign::line(slot, line);
         let n = text.len() as i32;
-        let y1 = wy + top - line as i32 * 7;
+        let y1 = wy + top - 14 + rows * pitch / 2 - line as i32 * pitch;
         line += 1;
         if n == 0 {
             continue;
         }
-        // Letters are 3.5 units wide and 6 high, centred on the board.
-        let (hx, hz) = (fz * n * 7 / 4, -fx * n * 7 / 4);
+        let (hx, hz) = (-fz * n * wide / 8, fx * n * wide / 8);
         let Some(q) = project_quad_gte(
             cam,
             &[
                 (cx - hx, y1, cz - hz),
                 (cx + hx, y1, cz + hz),
-                (cx - hx, y1 - 6, cz - hz),
-                (cx + hx, y1 - 6, cz + hz),
+                (cx - hx, y1 - high, cz - hz),
+                (cx + hx, y1 - high, cz + hz),
             ],
         ) else {
             continue;
@@ -10809,34 +10836,7 @@ fn draw_sign_text(cam: &Camera, font: &FontAtlas) {
             continue;
         }
         let depth = (q[0].z + q[1].z + q[2].z + q[3].z) >> 2;
-        let at = |a: usize, i: i32| {
-            let (p, r) = (&q[a], &q[a + 1]);
-            xy(
-                (p.x as i32 + (r.x as i32 - p.x as i32) * i / n) as i16,
-                (p.y as i32 + (r.y as i32 - p.y as i32) * i / n) as i16,
-            )
-        };
-        let mut mode = 0;
-        let _ = font.emit_text_packets(0, 0, text, (24, 20, 16), |w: &[u32]| {
-            if w.len() != 4 {
-                mode = w[0] & 0x9FF;
-                return ui_packet(w);
-            }
-            // The sink's x is 8 pixels a letter: which letter this is.
-            let i = (w[1] & 0xFFFF) as i32 / 8;
-            let (uv, clut) = (w[2] & 0xFFFF, w[2] & 0xFFFF_0000);
-            ui_packet(&[
-                packet::TEXTURED_QUAD | (w[0] & 0xFF_FFFF),
-                at(0, i),
-                uv | clut,
-                at(0, i + 1),
-                (uv + 8) | (mode << 16),
-                at(2, i),
-                uv + 0x800,
-                at(2, i + 1),
-                uv + 0x808,
-            ])
-        });
+        text_run(font, 0, 0, text, (24, 20, 16), Some(&q));
         unsafe {
             let arena = RENDER_ARENA;
             ui_flush(
@@ -11248,6 +11248,8 @@ fn spawn_drop(wx: i32, wy: i32, wz: i32, block: u8, seed: u32) {
 
 /// Spawn an already-resolved item (mob loot, sapling rolls) rather than a block
 /// to run through `drop_of`. Returns the slot, or MAX_DROPS when the pool is full.
+#[inline(never)]
+#[optimize(size)]
 fn give_drop(wx: i32, wy: i32, wz: i32, item: u8, seed: u32) -> usize {
     let item = normalize_item(item);
     if item == AIR || !inventory::is_valid_item(item) {
@@ -15319,27 +15321,67 @@ fn ui_quad_textured(v: [(i16, i16); 4], uvs: [(u8, u8); 4], mat: TextureMaterial
 }
 
 /// Text, as one GP0 0x64 sprite per glyph out of the font atlas.
+fn ui_text(font: &FontAtlas, x: i16, y: i16, text: &str, tint: (u8, u8, u8)) {
+    text_run(font, x, y, text, tint, None);
+}
+
+/// One run of text: on the screen, scaled as the UI is, or with `board` over
+/// that quad (a line of a sign), an equal share of its width to each letter.
 ///
 /// The SDK owns atlas padding, packed origins and glyph advances. This sink
 /// only copies its packets into the deferred UI arena.
-fn ui_text(font: &FontAtlas, x: i16, y: i16, text: &str, tint: (u8, u8, u8)) {
-    if unsafe { UI_SCALE_Q8 } == 256 && ui_offset_x() == 0 {
-        let _ = font.emit_text_packets(x, y, text, tint, ui_packet);
-        return;
-    }
-    let _ = font.emit_text_packets(x, y, text, tint, |words: &[u32]| {
-        if words.len() != 4 {
-            return ui_packet(words);
+#[inline(never)]
+fn text_run(
+    font: &FontAtlas,
+    x: i16,
+    y: i16,
+    text: &str,
+    tint: (u8, u8, u8),
+    board: Option<&[Proj; 4]>,
+) {
+    let plain = unsafe { UI_SCALE_Q8 } == 256 && ui_offset_x() == 0;
+    let n = text.len() as i32;
+    let mut mode = 0;
+    let _ = font.emit_text_packets(x, y, text, tint, |w: &[u32]| {
+        if w.len() != 4 {
+            mode = w[0] & 0x9FF;
+            return ui_packet(w);
         }
-        let px = (words[1] & 0xFFFF) as u16 as i16;
-        let py = (words[1] >> 16) as u16 as i16;
-        let pw = (words[3] & 0xFFFF) as u16 as i16;
-        let ph = (words[3] >> 16) as u16 as i16;
+        if let Some(q) = board {
+            // The run's x is 8 pixels a letter: which letter this is.
+            let i = (w[1] & 0xFFFF) as i32 / 8;
+            let at = |a: usize, i: i32| {
+                let (p, r) = (&q[a], &q[a + 1]);
+                xy(
+                    (p.x as i32 + (r.x as i32 - p.x as i32) * i / n) as i16,
+                    (p.y as i32 + (r.y as i32 - p.y as i32) * i / n) as i16,
+                )
+            };
+            let (uv, clut) = (w[2] & 0xFFFF, w[2] & 0xFFFF_0000);
+            return ui_packet(&[
+                packet::FLAT_TEXTURED_QUAD | (w[0] & 0xFF_FFFF),
+                at(0, i),
+                uv | clut,
+                at(0, i + 1),
+                (uv + 8) | (mode << 16),
+                at(2, i),
+                uv + 0x800,
+                at(2, i + 1),
+                uv + 0x808,
+            ]);
+        }
+        if plain {
+            return ui_packet(w);
+        }
+        let px = (w[1] & 0xFFFF) as u16 as i16;
+        let py = (w[1] >> 16) as u16 as i16;
+        let pw = (w[3] & 0xFFFF) as u16 as i16;
+        let ph = (w[3] >> 16) as u16 as i16;
         let mx = ui_map_x(px);
         let my = ui_map_y(py);
         let mw = (ui_map_x(px.wrapping_add(pw)) - mx).max(1);
         let mh = (ui_map_y(py.wrapping_add(ph)) - my).max(1);
-        ui_packet(&[words[0], xy(mx, my), words[2], xy(mw, mh)])
+        ui_packet(&[w[0], xy(mx, my), w[2], xy(mw, mh)])
     });
 }
 
@@ -15497,6 +15539,8 @@ const MENU_HINT_Y: i16 = 26;
 
 /// Dim + panel + centred title. Every menu opens with this, then lays its own
 /// badge hints at MENU_HINT_Y.
+#[inline(never)]
+#[optimize(size)]
 fn menu_frame(font: &FontAtlas, title: &str) {
     dim_screen();
     menu_panel();
@@ -16120,6 +16164,7 @@ fn use_bed(bx: i32, by: i32, bz: i32, day: u32) {
 /// The bow, once a frame: draw, hold, loose (bow.rs). Out of line: the gameplay
 /// loop cannot take more.
 #[inline(never)]
+#[optimize(size)]
 fn bow_use(player: &mut Player, cam: &Camera, used: bool, pressed: bool, held: bool, ticks: u32) {
     let usable = !used && inv_count(ARROW) > 0;
     match bow::update(player.selected == BOW, usable, pressed, held, ticks) {
@@ -16247,6 +16292,8 @@ fn plant_crop(x: i32, y: i32, z: i32) {
     plant_crop_in(x, y, z, world::dimension());
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn plant_crop_in(x: i32, y: i32, z: i32, d: u8) {
     unsafe {
         let mut i = 0;
@@ -16297,6 +16344,8 @@ fn is_crop(b: u8) -> bool {
 
 /// Light at a plant for growth: 15 under open sky (Java checks raw light, so
 /// crops grow on clear nights too), else the block light.
+#[inline(never)]
+#[optimize(size)]
 fn plant_light(x: i32, y: i32, z: i32) -> i32 {
     if y >= world::surface_y(x, z) {
         15
@@ -16311,6 +16360,8 @@ fn plant_light(x: i32, y: i32, z: i32) -> i32 {
 /// of the 8 neighbours that is farmland, halved when the same crop grows on a
 /// diagonal or along both axes. Neighbouring crops stand in for neighbouring
 /// farmland. Returns the 1-in-N N.
+#[inline(never)]
+#[optimize(size)]
 fn crop_odds(x: i32, y: i32, z: i32) -> u32 {
     let wet = hydrated(x, y, z);
     let mut speed4 = if wet { 16 } else { 8 }; // speed x 4
@@ -16332,6 +16383,8 @@ fn crop_odds(x: i32, y: i32, z: i32) -> u32 {
 }
 
 /// Advance a crop (x, y, z) `stages` steps; true once it is ripe.
+#[inline(never)]
+#[optimize(size)]
 fn crop_grow(x: i32, y: i32, z: i32, stages: u16) -> bool {
     unsafe {
         let mut i = 0;
@@ -16382,6 +16435,7 @@ fn regrow_from_edits() {
 /// One sim tick of crop growth: each crop gets Java's random tick, and on one
 /// it grows a stage with crop_odds' chance if the light is 9 or more.
 #[inline(never)]
+#[optimize(size)]
 fn crop_tick() {
     let mut i = 0usize;
     while i < MAX_CROPS {
@@ -16442,6 +16496,7 @@ fn plant_sapling_in(x: i32, y: i32, z: i32, d: u8) {
 }
 
 #[inline(never)]
+#[optimize(size)]
 fn sap_tick() {
     let mut i = 0usize;
     while i < MAX_SAPS {
@@ -16912,6 +16967,8 @@ const WOOL_NAMES: [&str; 16] = [
     "BLACK WOOL",
 ];
 
+#[inline(never)]
+#[optimize(size)]
 fn block_name(block: u8) -> &'static str {
     if is_wool(block) {
         return WOOL_NAMES[wool_color(block) as usize];
@@ -17095,6 +17152,8 @@ pub(crate) fn has_tool(class: u8) -> bool {
 /// Central inventory gain: every acquisition adds real stacks, filling
 /// matching stacks then empty hotbar/storage slots. Anything that does not fit
 /// in a full pack is dropped on the ground at the player instead of vanishing.
+#[inline(never)]
+#[optimize(size)]
 fn inv_give(item: u8, n: u16) {
     if legacy::active() {
         legacy::inv_give(item, n);
@@ -17288,6 +17347,8 @@ fn chest_register(x: i32, y: i32, z: i32) {
     chest_register_in(x, y, z, world::dimension());
 }
 
+#[inline(never)]
+#[optimize(size)]
 fn chest_register_in(x: i32, y: i32, z: i32, d: u8) {
     if chest_find_in(x, y, z, d).is_some() {
         return;

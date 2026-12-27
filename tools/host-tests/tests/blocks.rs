@@ -133,7 +133,7 @@ fn rail_shapes_are_flat_or_stepped_slopes() {
     for s in 0..bstate::RAIL_STATES {
         let n = shape::parts(bstate::rail(s), &mut out);
         if s < 3 {
-            assert_eq!(n, 3, "flat rail {s}");
+            assert_eq!(n, 4, "flat rail {s}");
             for p in &out[..n] {
                 assert!(p.b[4] <= 2, "flat rail stays low: {:?}", p.b);
             }

@@ -886,6 +886,7 @@ pub fn render(cam: &Camera, count: &mut usize) {
                 let iron = (156, 160, 168);
                 let dark = (78, 82, 90);
                 let (_, fx, fz) = facing_axis(bstate::facing_of_yaw(yaw));
+                unsafe { crate::BOX_BIAS = 72 };
                 for (fwd, side, hf, hs, y0, y1, c) in [
                     (0, 0, 28, 20, 5, 9, dark),
                     (0, -20, 32, 3, 4, 34, iron),
@@ -895,6 +896,7 @@ pub fn render(cam: &Camera, count: &mut usize) {
                 ] {
                     emit_facing_box(cam, x, z, fx, fz, fwd, side, hf, hs, y + y0, y + y1, c, count);
                 }
+                unsafe { crate::BOX_BIAS = 0 };
             }
         }
         i += 1;

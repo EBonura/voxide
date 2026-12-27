@@ -444,8 +444,19 @@ fn spill(p: &Player, dim: u8, mut next: impl FnMut() -> ItemStack) -> bool {
         crate::world_to_block_y(p.y),
         crate::world_to_block_z(p.z),
     );
+    // Up to 0.4.5 the arrival spot was cleared without a trace in the save, so
+    // the hill can be back where the player stands: free the body's two cells.
+    if unsafe { OLD_WORLD } {
+        for at in y..y + 2 {
+            unsafe {
+                if EDITS.get(dim, x, at, z).is_none() {
+                    EDITS.record(dim, x, at, z, AIR);
+                }
+            }
+        }
+    }
     let mut n = 0; // chests set down so far, in a row from the player's side
-    let mut at = None;
+    let mut at: Option<usize> = None;
     loop {
         let mut st = next();
         if st.is_empty() {
@@ -453,12 +464,16 @@ fn spill(p: &Player, dim: u8, mut next: impl FnMut() -> ItemStack) -> bool {
         }
         while !st.is_empty() {
             if let Some(i) = at {
-                st = inventory::add_stack_to_chest_slots(unsafe { &mut CHEST_INV[i] }, st);
+                st = inventory::add_stack_to_chest_slots(unsafe { &mut CHEST_INV[i][..] }, st);
                 if st.is_empty() {
                     break;
                 }
             }
             n += 1;
+            // Never over a block the player set.
+            while unsafe { EDITS.get(dim, x + n, y, z).is_some() } {
+                n += 1;
+            }
             let ok = unsafe { EDITS.record(dim, x + n, y, z, crate::CHEST) };
             crate::chest_register_in(x + n, y, z, dim);
             at = crate::chest_find_in(x + n, y, z, dim);

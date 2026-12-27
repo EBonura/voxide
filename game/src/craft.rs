@@ -498,7 +498,7 @@ pub fn draw_crafting(font: &FontAtlas, p: &Player) {
 
     // Needs: each ingredient as its icon, have/need, red when short.
     let r = crate::layout::recipe(ri);
-    mc_slot(16, 128, 132, 40);
+    mc_slot(16, 128, 132, 38);
     ui_text(font, 20, 131, "NEEDS", GREY);
     let mut k = 0;
     while k < r.n_in as usize {
@@ -519,7 +519,7 @@ pub fn draw_crafting(font: &FontAtlas, p: &Player) {
     }
 
     // What it makes, and what you have now.
-    mc_slot(152, 128, 152, 40);
+    mc_slot(152, 128, 152, 38);
     draw_output(156, 132, ri, 128);
     ui_text(font, 176, 132, crate::layout::recipe_label(ri), LABEL);
     if tiered(r.out) {
@@ -568,7 +568,7 @@ pub fn draw_crafting(font: &FontAtlas, p: &Player) {
 fn hints(font: &FontAtlas, tiers: bool, grid: bool, all: bool) {
     // Three columns, so the rows line up whatever a recipe offers.
     let (a, b, d) = (16, 96, 200);
-    let (y1, y2, y3) = (174, 186, 198);
+    let (y1, y2, y3) = (171, 184, 197);
     let view = if unsafe { CRAFT_HIDE } {
         "SHOW ALL"
     } else {

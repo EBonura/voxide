@@ -35,7 +35,8 @@ pub fn line(slot: u8, i: usize) -> &'static str {
         let from = (i * LINE_CHARS).min(len);
         let to = (from + LINE_CHARS).min(len);
         let text = &*(&raw const TEXTS[slot]);
-        core::str::from_utf8(&text[from..to]).unwrap_or("")
+        // ASCII always: the keyboard types nothing else and load() masks.
+        core::str::from_utf8_unchecked(&text[from..to])
     }
 }
 
@@ -164,7 +165,7 @@ pub fn load(src: &[u8]) -> usize {
                 FACE[slot] = src[at] >> 4 & 7;
                 let mut k = 0;
                 while k < len {
-                    TEXTS[slot][k] = src[at + 2 + k];
+                    TEXTS[slot][k] = src[at + 2 + k] & 0x7F;
                     k += 1;
                 }
                 at += 2 + len;
