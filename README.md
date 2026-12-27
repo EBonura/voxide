@@ -50,10 +50,9 @@ Some things work differently to Java, deliberately. Crafting is a tabbed recipe
 book, with a 2x2 grid on the player page that R2 fills in for a recipe, rather
 than a 3x3 grid at the table, because placing items into a grid with a d-pad is
 worse than picking what you want to make; Minecraft's own console editions made
-the same call. You choose the weapon you swing at mobs, and the game still
-picks the tool that suits the block you are aiming at. Doors, beds, levers,
-redstone dust and torches, pistons and ladders are real shaped blocks (a door
-is two blocks that face and swing, a bed is a foot and a head, dust carries
+the same call. The tool in your hand is the one that counts, for mining as well
+as for fighting. Doors, beds, levers, redstone dust and torches, pistons and
+ladders are real shaped blocks (a door is two blocks that face and swing, a bed is a foot and a head, dust carries
 power 15 blocks and fades), and a block can carry state. Structures, falling
 sand and hoppers are not in yet; boats, minecarts and flat/sloped rails are included.
 
@@ -237,8 +236,8 @@ The layout follows Minecraft Bedrock's PS4/PS5 defaults.
   shift, R3 switches the symbol page, Square backspaces, Triangle inserts a
   space and Start confirms the field.
 - Select: drop one item from the held stack; hold briefly to drop the whole
-  stack. With SHOW COORDINATES on, the current
-  chunk is shown too, matching the RESET CHUNK list
+  stack. With SHOW COORDINATES on, the current chunk is shown too, matching the
+  RESET CHUNK list
 - R3: pick the block under the crosshair onto the hotbar (the item is selected
   if already on the bar; survival needs it in the pack, creative stocks it)
 - R2: tap to attack the mob under the crosshair, hold to mine the targeted
