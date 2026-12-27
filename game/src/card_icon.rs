@@ -81,3 +81,25 @@ pub fn write_in_place_with_icon<B: Block>(
     card.write_in_place(name, title, data)?;
     patch_icon(card, name.as_bytes(), icon)
 }
+
+/// Write that also sets the file's icon frames. `safe` keeps the old file
+/// until the new copy is whole (needs room for both); otherwise the file's
+/// own blocks are overwritten in place.
+#[optimize(size)]
+pub fn write_with_icon<B: Block>(
+    card: &mut Card<B>,
+    name: &str,
+    title: &str,
+    data: &[u8],
+    icon: &SaveIcon,
+    safe: bool,
+) -> psx_mc::Result<()> {
+    if safe {
+        // The icon goes in with the new chain, so the old file is freed
+        // only after the new one is whole, icon included.
+        card.write_with_icon(name, title, data, icon)
+    } else {
+        card.write_in_place(name, title, data)?;
+        patch_icon(card, name.as_bytes(), icon)
+    }
+}

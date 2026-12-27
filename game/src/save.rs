@@ -38,8 +38,9 @@ pub const NAME_BYTES: usize = 8;
 static mut CUR_NAME: [u8; NAME_BYTES] = *b"WORLD   "; 
 /// BIOS file names: region+product code + label, 20 ASCII chars max.
 /// Worlds use `BESLES-00000VOXIDE01` .. `...99`; old builds used 01/02 as an
-/// A/B pair, and both still read as ordinary worlds. Each world is replaced
-/// in place, so there is no second copy.
+/// A/B pair, and both still read as ordinary worlds. A world is written as a
+/// fresh copy before the old one is freed when the card has room for both,
+/// and replaced in place only when it does not.
 const MAX_WORLD_SLOTS: usize = 99;
 #[optimize(size)]
 fn world_name(slot: u8) -> [u8; psx_mc::MAX_NAME_LEN] {
@@ -1505,21 +1506,32 @@ fn plan(card: &mut Card<Staged<'_, JOB_FRAMES>>) -> psx_mc::Result<()> {
         let s = next[region] as usize - 1;
         need += blocks(part.len()).saturating_sub(listed_blocks(&list, n, REGION_NAMES[region][s]));
     }
-    if psx_mc::DATA_BLOCKS - used < need {
+    let free = psx_mc::DATA_BLOCKS - used;
+    if free < need {
         return Err(McError::NoSpace);
     }
+    // With room for a whole fresh copy of every file this save writes, keep
+    // the old save until the new one is complete, so a pulled card or a power
+    // cut leaves the last save readable. Only a card too full for that
+    // overwrites the old blocks in place.
+    let mut fresh = blocks(main.len());
+    if !part.is_empty() {
+        fresh += blocks(part.len());
+    }
+    let safe = free >= fresh;
     let icon = crate::card_icon::grass_block();
     if !part.is_empty() {
         let s = next[region] as usize - 1;
-        crate::card_icon::write_in_place_with_icon(
+        crate::card_icon::write_with_icon(
             card,
             REGION_NAMES[region][s],
             FILE_TITLE,
             part,
             &icon,
+            safe,
         )?;
     }
-    crate::card_icon::write_in_place_with_icon(card, target_name, FILE_TITLE, main, &icon)?;
+    crate::card_icon::write_with_icon(card, target_name, FILE_TITLE, main, &icon, safe)?;
     unsafe { TARGET = target };
     Ok(())
 }
