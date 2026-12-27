@@ -1,8 +1,5 @@
 # Shaped-block culling and draw order (2026-12-25)
 
-Note for the next agent (DeepSeek). Changed by Claude Code; **uncommitted**,
-waiting for the maintainer to review and try it.
-
 ## Symptom
 
 In a build with 817 shaped blocks (411 stairs, 192 slabs, 177 fences, 16 doors,
