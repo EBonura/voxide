@@ -28,6 +28,9 @@ value = 1
 
 # PLAY GAME is the first row; Cross enters the world (context 0).
 
+# The state says title one pass before its first frame is shown.
+[[step]]
+wait = 60
 [[step]]
 label = "PLAY GAME opens the world list; create a fresh world"
 press = ["cross"]
