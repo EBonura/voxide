@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check PSoXide project inputs
-        uses: EBonura/PSoXide/.github/actions/verify@7dc119e60bd04670544daa43206feeafc04dc9bc
+        uses: EBonura/PSoXide/.github/actions/verify@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
         with:
           mode: package
       - name: Build the release from the checked-out source
@@ -79,6 +79,24 @@ jobs:
           }
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+      - name: Make the verified CHD package
+        # Same job, same staged disc: the CHD is written from the cue and bin
+        # above and every sector is compared with the bin; a difference fails
+        # the run before anything is published.
+        uses: EBonura/PSoXide/.github/actions/chd@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
+        with:
+          package-dir: release
+          out-dir: build/itch-chd
+
+      - name: Retain the verified CHD package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: voxide-psx-chd-${{ steps.package.outputs.version }}
+          path: build/itch-chd/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
       - name: Retain the verified package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -88,10 +106,20 @@ jobs:
           retention-days: 30
 
       - name: Validate destination and optionally publish
-        uses: EBonura/PSoXide/.github/actions/itch-publish@7dc119e60bd04670544daa43206feeafc04dc9bc
+        uses: EBonura/PSoXide/.github/actions/itch-publish@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
         with:
           source-dir: release
           target: bonnie-studios/voxide:psx
+          user-version: ${{ steps.package.outputs.version }}
+          publish: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish) }}
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+
+      - name: Validate the CHD destination and optionally publish
+        uses: EBonura/PSoXide/.github/actions/itch-publish@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
+        with:
+          source-dir: build/itch-chd
+          target: bonnie-studios/voxide:psx-chd
           user-version: ${{ steps.package.outputs.version }}
           publish: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish) }}
         env:
