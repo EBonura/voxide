@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check PSoXide project inputs
-        uses: EBonura/PSoXide/.github/actions/verify@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
+        uses: EBonura/PSoXide/.github/actions/verify@8e43b8b61219bd38e5bfbdc322a8e004f2c06004
         with:
           mode: package
       - name: Build the release from the checked-out source
@@ -83,7 +83,7 @@ jobs:
         # Same job, same staged disc: the CHD is written from the cue and bin
         # above and every sector is compared with the bin; a difference fails
         # the run before anything is published.
-        uses: EBonura/PSoXide/.github/actions/chd@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
+        uses: EBonura/PSoXide/.github/actions/chd@8e43b8b61219bd38e5bfbdc322a8e004f2c06004
         with:
           package-dir: release
           out-dir: build/itch-chd
@@ -106,7 +106,7 @@ jobs:
           retention-days: 30
 
       - name: Validate destination and optionally publish
-        uses: EBonura/PSoXide/.github/actions/itch-publish@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
+        uses: EBonura/PSoXide/.github/actions/itch-publish@8e43b8b61219bd38e5bfbdc322a8e004f2c06004
         with:
           source-dir: release
           target: bonnie-studios/voxide:psx
@@ -116,7 +116,7 @@ jobs:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
 
       - name: Validate the CHD destination and optionally publish
-        uses: EBonura/PSoXide/.github/actions/itch-publish@72deffa641d8e8c2e413eb76ac52680a7fa7ec30
+        uses: EBonura/PSoXide/.github/actions/itch-publish@8e43b8b61219bd38e5bfbdc322a8e004f2c06004
         with:
           source-dir: build/itch-chd
           target: bonnie-studios/voxide:psx-chd

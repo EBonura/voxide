@@ -1,0 +1,60 @@
+name: CHD of the current itch release
+
+# Makes the .chd of the disc players download today and publishes it on the
+# psx-chd channel. The bin/cue package is fetched from the psx channel, checked
+# against the disc hash pinned below (the 2026-12-30 release) and never
+# uploaded again. Run by hand; publish only with the input set, from main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the CHD after checking it
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-voxide-psx-chd
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: 0.4.6-bonnie.20261230.2
+  RELEASE_BIN_SHA256: 0e41158c10e82db0c141f7a711c72c7706537768065e3fbc83525ab4be7a433c
+
+jobs:
+  chd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the live release and check its disc
+        uses: EBonura/PSoXide/.github/actions/fetch-release@8e43b8b61219bd38e5bfbdc322a8e004f2c06004
+        with:
+          target: bonnie-studios/voxide:psx
+          bin-sha256: ${{ env.RELEASE_BIN_SHA256 }}
+          out-dir: build/current
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+
+      - name: Make the verified CHD package
+        uses: EBonura/PSoXide/.github/actions/chd@8e43b8b61219bd38e5bfbdc322a8e004f2c06004
+        with:
+          package-dir: build/current
+          out-dir: build/itch-chd
+
+      - name: Validate the CHD destination and optionally publish
+        uses: EBonura/PSoXide/.github/actions/itch-publish@8e43b8b61219bd38e5bfbdc322a8e004f2c06004
+        with:
+          source-dir: build/itch-chd
+          target: bonnie-studios/voxide:psx-chd
+          user-version: ${{ env.RELEASE_VERSION }}
+          publish: ${{ github.ref == 'refs/heads/main' && inputs.publish }}
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
